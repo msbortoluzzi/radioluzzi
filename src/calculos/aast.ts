@@ -89,7 +89,9 @@ export type EntradaRim = {
 export function aastRim(e: EntradaRim): Resultado {
   const { hematoma, profundidade } = e
   const expansivo = hematoma !== "nenhum" && e.hematomaExpansivo
-  if (e.laceracao && !profundidade) return incompleto(["profundidade da laceração"])
+  // A profundidade só decide o grau quando nada mais grave está marcado.
+  const grave = e.destroco || e.hilar || e.segmentar || e.coletor || e.extravasamento
+  if (e.laceracao && !profundidade && !grave) return incompleto(["profundidade da laceração"])
   let g: Grau | null = null
   if (e.destroco || e.hilar) {
     g = ["AAST V", "Rim destroçado ou lesão hilar com devascularização.", "Avaliação urológica urgente; considerar abordagem cirúrgica/intervencionista."]
@@ -108,7 +110,7 @@ export function aastRim(e: EntradaRim): Resultado {
   }
   const partes: string[] = []
   if (hematoma !== "nenhum") partes.push(`hematoma ${hematoma}${expansivo ? " expansivo" : ""}`)
-  if (e.laceracao) partes.push(`laceração (${profundidade} cm)${e.extravasamento ? " com extravasamento" : ""}`)
+  if (e.laceracao) partes.push(`laceração${profundidade ? ` (${profundidade} cm)` : ""}${e.extravasamento ? " com extravasamento" : ""}`)
   if (e.coletor) partes.push("lesão do sistema coletor")
   if (e.segmentar) partes.push("lesão/infarto segmentar")
   if (e.hilar) partes.push("lesão hilar")

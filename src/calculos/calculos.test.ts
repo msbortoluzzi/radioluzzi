@@ -231,6 +231,7 @@ test("adrenal em RM", () => {
   const rm = (emFase: string, foraDeFase: string, semContraste = "") => adrenalRm({ emFase, foraDeFase, semContraste })
   assert.deepEqual([rm("", "").queda, rm("", "").tc, rm("", "").laudo], [null, "", ""])
   assert.deepEqual([rm("100", "").queda, rm("100", "").laudo], [null, ""])
+  assert.deepEqual([rm("100", "0").queda, rm("100", "-5").queda], [100, null])
   assert.match(rm("100", "80").laudo, /compatível com adenoma/)
   assert.match(rm("100", "85").laudo, /favorece adenoma/)
   assert.match(rm("100", "95").laudo, /indeterminada/)
@@ -264,6 +265,8 @@ test("AAST", () => {
     [{ laceracao: true, profundidade: "<1" }, "AAST II"],
     [{ laceracao: true, profundidade: "1-10" }, "AAST III"],
     [{ laceracao: true, profundidade: "1-10", extravasamento: true }, "AAST IV"],
+    [{ laceracao: true, extravasamento: true }, "AAST IV"],
+    [{ laceracao: true, hilar: true }, "AAST V"],
     [{ coletor: true }, "AAST IV"],
     [{ hilar: true }, "AAST V"],
   ])

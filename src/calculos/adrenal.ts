@@ -59,9 +59,9 @@ export type EntradaAdrenalRm = { emFase: string; foraDeFase: string; semContrast
 
 export function adrenalRm(e: EntradaAdrenalRm) {
   const dentro = positivo(e.emFase)
-  const fora = positivo(e.foraDeFase)
+  const fora = numero(e.foraDeFase) // zero é sinal medido: queda de 100%
   const hu = numero(e.semContraste)
-  const queda = dentro === null || fora === null ? null : ((dentro - fora) / dentro) * 100
+  const queda = dentro === null || fora === null || fora < 0 ? null : ((dentro - fora) / dentro) * 100
   const tc = hu === null ? "" : hu <= 10 ? "HU sem contraste ≤10 favorece adenoma lipídico." : "HU >10 sugere caracterização adicional (washout)."
 
   let texto = "Informe sinais in/opposed-phase para calcular."
