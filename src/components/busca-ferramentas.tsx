@@ -1,26 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { buscarNoCatalogo } from "@/conteudo/catalogo";
 import Indice from "./indice";
 
-export default function BuscaFerramentas() {
-  const [texto, setTexto] = useState("");
-  const campo = useRef<HTMLInputElement>(null);
+export default function BuscaFerramentas({ inicial = "" }: { inicial?: string }) {
+  const [texto, setTexto] = useState(inicial);
   const router = useRouter();
   const itens = buscarNoCatalogo(texto);
-
-  useEffect(() => {
-    const aoTeclar = (e: KeyboardEvent) => {
-      const alvo = e.target as HTMLElement;
-      if (e.key !== "/" || e.ctrlKey || e.metaKey || alvo.closest("input, textarea, select")) return;
-      e.preventDefault();
-      campo.current?.focus();
-    };
-    window.addEventListener("keydown", aoTeclar);
-    return () => window.removeEventListener("keydown", aoTeclar);
-  }, []);
 
   return (
     <>
@@ -31,25 +20,32 @@ export default function BuscaFerramentas() {
           if (texto.trim() && itens[0]) router.push(itens[0].href);
         }}
       >
-        <label htmlFor="busca" className="block font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
+        <label htmlFor="busca" className="block font-serif text-3xl font-medium tracking-tight sm:text-4xl">
           O que você precisa calcular ou consultar?
         </label>
         <input
-          ref={campo}
           id="busca"
           type="search"
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
           placeholder="Ex.: nódulo, rim, contraste"
           autoComplete="off"
-          className="mt-5 h-14 w-full rounded-md border border-linha bg-painel px-4 text-lg placeholder:text-suave"
+          className="mt-5 h-14 w-full rounded-lg border border-linha bg-painel px-4 text-lg placeholder:text-suave"
         />
         <p className="mt-2 hidden text-sm text-suave md:block">
           Tecle / para buscar e Enter para abrir o primeiro resultado.
         </p>
       </form>
 
-      <div className="mt-10" aria-live="polite">
+      {texto.trim() && (
+        <p className="mt-4">
+          <Link href={`/artigos?q=${encodeURIComponent(texto.trim())}`} className="py-2 text-marca underline-offset-4 hover:underline">
+            Buscar &quot;{texto.trim()}&quot; nos artigos
+          </Link>
+        </p>
+      )}
+
+      <div className="mt-8" aria-live="polite">
         {itens.length > 0 ? (
           <Indice itens={itens} />
         ) : (

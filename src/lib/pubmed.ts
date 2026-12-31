@@ -69,4 +69,4 @@ async function carregar(): Promise<Artigo[]> {
 }
 
 // Se uma atualização falhar, a última lista boa continua no ar.
-export const buscarArtigos = unstable_cache(carregar, ["artigos-pubmed-2"], { revalidate: 3600 });
+export const buscarArtigos = unstable_cache(carregar, ["artigos-pubmed-3"], { revalidate: 3600 });

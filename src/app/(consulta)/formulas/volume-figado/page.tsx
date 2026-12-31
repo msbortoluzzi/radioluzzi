@@ -19,7 +19,7 @@ export default function VolumeFigadoPage() {
   return (
     <div className="space-y-4 max-w-4xl text-texto">
       <div className="space-y-2">
-        <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Volume hepático estimado</h1>
+        <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">Volume hepático estimado</h1>
         <p className="text-sm text-suave">Elipsoide aproximado: 0,52 × ML × CC × AP (cm → mL).</p>
       </div>
 

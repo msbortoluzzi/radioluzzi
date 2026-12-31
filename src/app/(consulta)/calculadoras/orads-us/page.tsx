@@ -56,7 +56,7 @@ export default function OradsUsPage() {
   return (
     <div className="space-y-6 max-w-4xl text-texto">
       <div className="space-y-2">
-        <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">O-RADS US</h1>
+        <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">O-RADS US</h1>
         <p className="text-sm text-suave">Versão simplificada (componentes principais). Uso assistivo.</p>
       </div>
 

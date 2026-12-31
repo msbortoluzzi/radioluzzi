@@ -37,7 +37,7 @@ export default function GfrContrastePage() {
   return (
     <div className="space-y-6 max-w-4xl text-texto">
       <div className="space-y-2">
-        <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">eGFR para contraste (CKD-EPI 2021)</h1>
+        <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">eGFR para contraste (CKD-EPI 2021)</h1>
         <p className="text-sm text-suave">Entrada: creatinina (mg/dL), idade e sexo. Saída: mL/min/1,73 m².</p>
       </div>
 

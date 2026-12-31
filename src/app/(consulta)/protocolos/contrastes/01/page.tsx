@@ -3,7 +3,7 @@
 export default function Page() {
   return (
     <div className="space-y-6">
-      <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Fases de contraste em TC</h1>
+      <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">Fases de contraste em TC</h1>
 
       <section className="space-y-4">
         <h2 className="text-xl font-semibold">Observação geral (abdome):</h2>

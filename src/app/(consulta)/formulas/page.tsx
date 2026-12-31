@@ -297,7 +297,7 @@ export default function Page() {
   return (
     <div className="flex flex-col gap-6 lg:flex-row">
       <div className="flex-1">
-        <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl mb-6">Fórmulas</h1>
+        <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl mb-6">Fórmulas</h1>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
           {links.map((link) => (

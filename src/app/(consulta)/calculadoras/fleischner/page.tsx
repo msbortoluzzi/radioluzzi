@@ -71,7 +71,7 @@ export default function FleischnerPage() {
   return (
     <div className="space-y-6 max-w-4xl text-texto">
       <div className="space-y-2">
-        <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Fleischner 2017</h1>
+        <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">Fleischner 2017</h1>
         <p className="text-sm text-suave">Nódulo pulmonar incidental único, versão simplificada. Ajustar para múltiplos conforme diretriz.</p>
       </div>
 

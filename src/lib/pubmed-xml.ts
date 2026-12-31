@@ -17,7 +17,7 @@ const TEMAS: [string, RegExp][] = [
   ["Mama", /\b(breast|mammogra\w*|tomosynthesis|bi-?rads)\b/i],
   ["Tórax", /\b(lungs?|pulmonary|chest|thora\w+|pleura\w*|mediastin\w*|pneumon\w+|lung-?rads)\b/i],
   ["Cardiovascular", /\b(cardi\w+|coronary|myocard\w+|heart|aort\w+|vascular|angiograph\w+|arter\w+|venous)\b/i],
-  ["Neuro", /\b(brain|cerebr\w+|intracranial|neuro\w*|stroke|gliom\w+|glioblastoma|mening\w+|multiple sclerosis|alzheimer\w*|white matter)\b/i],
+  ["Neuro", /\b(brain|cerebr\w+|intracranial|neuro(?!endocrin|blastom)\w*|stroke|gliom\w+|glioblastoma|mening\w+|multiple sclerosis|alzheimer\w*|white matter)\b/i],
   ["Cabeça e pescoço", /\b(head and neck|thyroid|ti-?rads|sinonasal|temporal bone|orbit\w*|laryn\w+|parotid|salivary)\b/i],
   ["Abdome", /\b(abdom\w+|liver|hepat\w+|li-?rads|pancrea\w+|bil(?:e|iary)|bowel|colon\w*|rect(?:al|um)|gastr\w+|splen\w+|crohn\w*)\b/i],
   ["Urinário e pelve", /\b(renal|kidney|bladder|urinary|adrenal|prostat\w+|pi-?rads|pelvi\w+|ovar\w+|o-?rads|uter\w+|endometri\w+|cervical cancer)\b/i],
@@ -26,6 +26,8 @@ const TEMAS: [string, RegExp][] = [
   ["Intervenção", /\b(interventional|embolization|ablation|biops\w+|drainage|percutaneous)\b/i],
   ["IA", /\b(artificial intelligence|deep learning|machine learning|neural networks?|large language models?|LLMs?|radiomics?|AI)\b/i],
 ];
+
+const DA_NEURORRADIOLOGIA = ["Neuro", "Cabeça e pescoço", "Musculoesquelético"];
 
 const TIPOS: [string, string][] = [
   ["Practice Guideline", "Diretriz"],
@@ -113,7 +115,8 @@ export function lerArtigos(xml: string, hoje = new Date().toISOString().slice(0,
     const tipos: string[] = (artigo?.PublicationTypeList?.PublicationType ?? []).map(textoDe);
     const doi = (artigo?.ELocationID ?? []).find((e: any) => e?.["@EIdType"] === "doi");
     const temas = TEMAS.filter(([, re]) => re.test(`${titulo}; ${palavras}`)).map(([nome]) => nome);
-    if (revistaPubmed === "AJNR Am J Neuroradiol" && temas.length === 0) temas.push("Neuro");
+    // Na revista de neurorradiologia, "venous sinus" ou "embolization" se referem ao sistema nervoso.
+    if (revistaPubmed === "AJNR Am J Neuroradiol" && !temas.some((t) => DA_NEURORRADIOLOGIA.includes(t))) temas.unshift("Neuro");
     const pubmed = `https://pubmed.ncbi.nlm.nih.gov/${id}/`;
 
     return [

@@ -1,6 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import { useMemo, useState } from "react";
+import { ilustracaoDoTema } from "@/conteudo/orgaos";
 import type { Artigo } from "@/lib/artigo";
 
 const POR_PAGINA = 20;
@@ -16,8 +18,8 @@ function contar(valores: string[]): [string, number][] {
   return [...total].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "pt-BR"));
 }
 
-export default function ListaArtigos({ artigos }: { artigos: Artigo[] }) {
-  const [busca, setBusca] = useState("");
+export default function ListaArtigos({ artigos, inicial = "" }: { artigos: Artigo[]; inicial?: string }) {
+  const [busca, setBusca] = useState(inicial);
   const [tema, setTema] = useState("");
   const [revista, setRevista] = useState("");
   const [limite, setLimite] = useState(POR_PAGINA);
@@ -36,6 +38,7 @@ export default function ListaArtigos({ artigos }: { artigos: Artigo[] }) {
   }, [artigos, busca, tema, revista]);
 
   const visiveis = filtrados.slice(0, limite);
+  const ilustracao = ilustracaoDoTema(tema);
   const filtrando = Boolean(busca.trim() || tema || revista);
 
   const mudar = (acao: () => void) => {
@@ -81,6 +84,13 @@ export default function ListaArtigos({ artigos }: { artigos: Artigo[] }) {
         )}
       </div>
 
+      {ilustracao && (
+        <div className="mt-5 flex h-56 items-center justify-between overflow-hidden rounded-xl bg-[radial-gradient(70%_110%_at_75%_50%,#1d2329,#101418)] px-6 sm:px-8">
+          <h2 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">{tema}</h2>
+          <Image src={ilustracao.imagem} alt="" sizes="320px" className="h-52 w-1/2 object-contain object-right sm:pr-8" />
+        </div>
+      )}
+
       {filtrados.length === 0 ? (
         <div className="mt-5 border-t border-linha py-14">
           <h2 className="font-serif text-2xl">Nenhum artigo com esses filtros</h2>
@@ -101,7 +111,7 @@ export default function ListaArtigos({ artigos }: { artigos: Artigo[] }) {
               </div>
 
               <article className="min-w-0">
-                <h2 className="text-pretty font-serif text-xl font-semibold leading-snug sm:text-[1.375rem]">
+                <h2 className="text-pretty font-serif text-xl font-medium leading-snug sm:text-[1.375rem]">
                   <a href={a.link} target="_blank" rel="noopener noreferrer" className="hover:text-marca">
                     {a.titulo}
                   </a>

@@ -79,7 +79,7 @@ export default function AdrenalPage() {
   return (
     <div className="space-y-6 max-w-4xl">
       <div className="space-y-1">
-        <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Adrenal — washout CT</h1>
+        <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">Adrenal — washout CT</h1>
         <p className="text-sm text-suave">Atenuação sem contraste + washout (APW/RPW) para sugerir adenoma.</p>
       </div>
 

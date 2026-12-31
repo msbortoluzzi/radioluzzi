@@ -53,7 +53,7 @@ export default function IncidentalRenalPage() {
   return (
     <div className="space-y-6 max-w-4xl text-texto">
       <div className="space-y-2">
-        <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Massa renal incidental (ACR)</h1>
+        <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">Massa renal incidental (ACR)</h1>
         <p className="text-sm text-suave">Simplificado para achados incidentais em TC/RM/US.</p>
       </div>
 

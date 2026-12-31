@@ -99,7 +99,7 @@ export default function Page() {
   return (
     <div className="space-y-6 max-w-4xl">
       <div className="space-y-2">
-        <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Linfonodos e glândulas cervicais</h1>
+        <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">Linfonodos e glândulas cervicais</h1>
         <p className="text-sm text-suave">Monte frases rápidas para laudos de US cervical.</p>
       </div>
 

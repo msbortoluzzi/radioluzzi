@@ -4,12 +4,13 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        fundo: '#0f1214',
-        painel: '#171b1e',
-        linha: '#2a3034',
-        texto: '#e9ebeb',
-        suave: '#a3abae',
-        marca: '#8ab8ff',
+        fundo: '#090b0d',
+        painel: '#101418',
+        campo: '#161a1e',
+        linha: '#24292e',
+        texto: '#ecebe8',
+        suave: '#a0a5aa',
+        marca: '#a9c9f5',
       },
       fontFamily: {
         sans: ['var(--fonte-interface)', 'system-ui', 'sans-serif'],

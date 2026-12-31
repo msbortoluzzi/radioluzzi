@@ -3,7 +3,7 @@
 export default function Page() {
   return (
     <div className="space-y-6">
-      <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Protocolo de Dessensibilização</h1>
+      <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">Protocolo de Dessensibilização</h1>
 
       <section className="space-y-4">
         <h2 className="text-xl font-semibold">Para:</h2>

@@ -16,7 +16,7 @@ export default function DoseContrastePage() {
   return (
     <div className="space-y-6 max-w-4xl text-texto">
       <div className="space-y-2">
-        <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Dose de contraste</h1>
+        <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">Dose de contraste</h1>
         <p className="text-sm text-suave">Cálculo simples: peso (kg) × fator (mL/kg).</p>
       </div>
 

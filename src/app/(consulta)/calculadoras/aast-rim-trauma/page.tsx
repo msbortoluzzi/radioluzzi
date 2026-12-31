@@ -100,7 +100,7 @@ export default function AastRimTraumaPage() {
   return (
     <div className="space-y-6 max-w-4xl text-texto">
       <div className="space-y-2">
-        <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">AAST Rim — trauma (v2018)</h1>
+        <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">AAST Rim — trauma (v2018)</h1>
         <p className="text-sm text-suave">Classificação simplificada de lesão renal traumática.</p>
       </div>
 

@@ -3,18 +3,19 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import ListaArtigos from "@/components/lista-artigos";
 import Titulo from "@/components/titulo";
+import { textoDaBusca } from "@/lib/busca";
 import { buscarArtigos } from "@/lib/pubmed";
 
 export const metadata: Metadata = { title: "Artigos" };
 export const maxDuration = 60;
 
-async function Artigos() {
+async function Artigos({ inicial }: { inicial: string }) {
   await connection();
   const artigos = await buscarArtigos().catch((erro) => {
     console.error("Falha ao buscar artigos no PubMed:", erro);
     return null;
   });
-  if (artigos) return <ListaArtigos artigos={artigos} />;
+  if (artigos) return <ListaArtigos key={inicial} artigos={artigos} inicial={inicial} />;
 
   return (
     <div className="border-t border-linha py-14">
@@ -26,12 +27,13 @@ async function Artigos() {
   );
 }
 
-export default function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ q?: string | string[] }> }) {
+  const inicial = textoDaBusca((await searchParams).q);
   return (
     <>
       <Titulo nome="Artigos" resumo="O que saiu nas principais revistas de radiologia. Dados do PubMed, atualizados a cada hora." />
       <Suspense fallback={<p role="status" className="border-t border-linha py-14 text-suave">Carregando artigos…</p>}>
-        <Artigos />
+        <Artigos inicial={inicial} />
       </Suspense>
     </>
   );

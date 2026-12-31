@@ -1,50 +1,49 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import BuscaFerramentas from "@/components/busca-ferramentas";
+import Capa, { CabecalhoDeSecao } from "@/components/capa";
+import Indice from "@/components/indice";
+import { CATALOGO } from "@/conteudo/catalogo";
+import { montarCapa } from "@/lib/capa";
 import { buscarArtigos } from "@/lib/pubmed";
 
 export const maxDuration = 60;
 
-async function Recentes() {
+async function Jornal() {
   await connection();
-  const artigos = await buscarArtigos().catch(() => null);
-  if (!artigos) return <p className="py-4 text-sm text-suave">Os artigos não carregaram agora.</p>;
-
-  // O mais novo de cada revista.
-  const recentes = artigos.filter((a, i) => artigos.findIndex((b) => b.revista === a.revista) === i);
+  const artigos = await buscarArtigos().catch((erro) => {
+    console.error("Falha ao buscar artigos no PubMed:", erro);
+    return null;
+  });
+  if (artigos) return <Capa {...montarCapa(artigos)} />;
 
   return (
-    <ul>
-      {recentes.slice(0, 6).map((a) => (
-        <li key={a.id} className="border-b border-linha py-4">
-          <a href={a.link} target="_blank" rel="noopener noreferrer" className="block font-serif leading-snug hover:text-marca" lang="en">
-            {a.titulo}
-          </a>
-          <p className="mt-1.5 text-sm text-suave">{a.revista}</p>
-        </li>
-      ))}
-    </ul>
+    <div className="py-10">
+      <h1 className="font-serif text-3xl font-medium">Os artigos não carregaram</h1>
+      <p className="mt-2 max-w-md leading-relaxed text-suave">
+        O PubMed não respondeu agora. Atualize a página em alguns minutos. As ferramentas abaixo funcionam normalmente.
+      </p>
+    </div>
   );
 }
 
 export default function Inicio() {
   return (
-    <div className="grid gap-12 lg:grid-cols-[1fr_19rem] lg:gap-14">
-      <div className="min-w-0">
-        <BuscaFerramentas />
-      </div>
-      <aside>
-        <div className="flex items-baseline justify-between border-b border-linha pb-2">
-          <h2 className="text-sm font-medium text-suave">Artigos recentes</h2>
-          <Link href="/artigos" className="text-sm text-marca underline-offset-4 hover:underline">
-            Ver todos
-          </Link>
+    <>
+      <Suspense
+        fallback={
+          <p role="status" className="grid min-h-[34rem] place-items-center text-suave">
+            Buscando os artigos mais novos…
+          </p>
+        }
+      >
+        <Jornal />
+      </Suspense>
+      <section className="mt-10 border-t border-linha pt-9">
+        <CabecalhoDeSecao nome="Ferramentas" href="/ferramentas" acao="Ver todas" />
+        <div className="mt-4">
+          <Indice itens={CATALOGO} resumido />
         </div>
-        <Suspense fallback={<p role="status" className="py-4 text-sm text-suave">Carregando artigos…</p>}>
-          <Recentes />
-        </Suspense>
-      </aside>
-    </div>
+      </section>
+    </>
   );
 }

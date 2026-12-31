@@ -55,7 +55,7 @@ export default function PiradsPage() {
   return (
     <div className="space-y-6 max-w-4xl text-texto">
       <div className="space-y-2">
-        <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">PI-RADS (RM próstata)</h1>
+        <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">PI-RADS (RM próstata)</h1>
         <p className="text-sm text-suave">Simplificado: zona dominante, escores T2/DWI/ADC e DCE.</p>
       </div>
 

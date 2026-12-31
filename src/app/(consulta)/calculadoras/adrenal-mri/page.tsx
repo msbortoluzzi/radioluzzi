@@ -57,7 +57,7 @@ export default function AdrenalMriPage() {
   return (
     <div className="space-y-6 max-w-4xl">
       <div className="space-y-1">
-        <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Adrenal RM (Chemical Shift)</h1>
+        <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">Adrenal RM (Chemical Shift)</h1>
         <p className="text-sm text-suave">Queda de sinal in/opposed-phase e, opcional, HU da TC para correlação.</p>
       </div>
 

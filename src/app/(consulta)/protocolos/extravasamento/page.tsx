@@ -18,7 +18,7 @@ Foi considerada complicação leve. Foram instituídas medidas conservadoras, in
     <div className="space-y-4 text-texto">
       <div className="space-y-2">
         <p className="text-xs uppercase tracking-wide text-suave">Protocolos</p>
-        <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Extravasamento de contraste</h1>
+        <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">Extravasamento de contraste</h1>
         <p className="text-sm text-suave">
           Ajuste o texto conforme o caso e copie em formato simples para o prontuário.
         </p>

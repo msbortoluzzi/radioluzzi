@@ -96,10 +96,12 @@ export const LINKS = [
 export const semAcento = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 export function buscarNoCatalogo(texto: string, itens = CATALOGO): Item[] {
-  const termos = semAcento(texto).split(/\s+/).filter(Boolean);
+  // Só no começo das palavras: "rim" não pode achar "comprimento".
+  const termos = semAcento(texto).split(/\s+/).filter(Boolean)
+    .map((t) => new RegExp(`(^|[^a-z0-9])${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
   return itens.filter((i) => {
     const alvo = semAcento([i.nome, i.nome.replace(/-/g, ""), i.resumo, i.area, i.busca ?? ""].join(" "));
-    return termos.every((t) => alvo.includes(t));
+    return termos.every((t) => t.test(alvo));
   });
 }
 

@@ -3,7 +3,7 @@
 export default function Page() {
   return (
     <div className="space-y-8">
-      <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Protocolos de TC por exame</h1>
+      <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">Protocolos de TC por exame</h1>
 
       <section className="space-y-3">
         <h2 className="text-xl font-semibold text-texto">5. Exame 1 – Rotina</h2>

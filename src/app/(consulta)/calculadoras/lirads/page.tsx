@@ -54,7 +54,7 @@ export default function LiradsPage() {
   return (
     <div className="space-y-6 max-w-4xl">
       <div className="space-y-2">
-        <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">LI-RADS (CT/RM)</h1>
+        <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">LI-RADS (CT/RM)</h1>
         <p className="text-sm text-suave">Simplificado para fígado em risco de CHC (hepatopatia crônica).</p>
       </div>
 

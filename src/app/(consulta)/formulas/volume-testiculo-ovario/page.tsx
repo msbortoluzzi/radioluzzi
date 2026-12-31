@@ -26,7 +26,7 @@ export default function VolumeTesticuloOvarioPage() {
   return (
     <div className="space-y-4 max-w-4xl text-texto">
       <div className="space-y-2">
-        <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Volume testicular/ovariano</h1>
+        <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">Volume testicular/ovariano</h1>
         <p className="text-sm text-suave">Fórmula elipsoide: 0,523 × A × B × C.</p>
       </div>
 
