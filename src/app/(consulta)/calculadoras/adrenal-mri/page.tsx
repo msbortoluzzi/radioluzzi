@@ -45,7 +45,7 @@ export default function AdrenalMriPage() {
         </div>
         <div className="text-sm text-texto">
           <p>Queda de sinal: {fmt(r.queda)}%</p>
-          <p className="text-xs text-suave">Fórmula: (In - Opposed) / In × 100.</p>
+          <p className="text-xs text-suave">Fórmula: (In - Opposed) / In × 100. Queda maior que 16,5% favorece adenoma.</p>
         </div>
       </section>
 

@@ -2,17 +2,10 @@
 
 import { useState } from "react"
 import { bosniak, type EntradaBosniak } from "@/calculos/bosniak"
+import { Caixa, Medida, Regras, Selecao } from "@/components/campos"
 import ResultadoCalculo from "@/components/resultado-calculo"
 
-const VAZIO: EntradaBosniak = {
-  realce: "",
-  septo: false,
-  numeroSeptos: "",
-  espesso: false,
-  nodulo: false,
-  calcGrossa: false,
-  tamanho: "",
-}
+const VAZIO: EntradaBosniak = { conteudo: "", septos: "", espessura: "", realce: "", irregular: false, nodulo: false, calcificacao: false, tamanho: "" }
 
 export default function BosniakPage() {
   const [e, setE] = useState(VAZIO)
@@ -22,76 +15,32 @@ export default function BosniakPage() {
     <div className="space-y-6 max-w-4xl text-texto">
       <div className="space-y-2">
         <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">Bosniak v2019 (cisto renal)</h1>
-        <p className="text-sm text-suave">Classificação simplificada — confirme no laudo completo.</p>
+        <p className="text-sm text-suave">Para massa cística renal. O tamanho não muda a classe.</p>
       </div>
 
       <section className="grid gap-3 md:grid-cols-2">
         <div className="rounded-lg border border-linha bg-painel p-4 space-y-3 text-sm">
-          <div className="space-y-2">
-            <p className="font-semibold text-texto">Caracterização</p>
-            <select
-              aria-label="Realce"
-              value={e.realce}
-              onChange={(ev) => mudar({ realce: ev.target.value as EntradaBosniak["realce"] })}
-              className="w-full rounded-md border border-linha bg-fundo text-texto px-3 py-2"
-            >
-              <option value="">Realce…</option>
-              <option value="sim">Com realce perceptível</option>
-              <option value="nao">Sem realce</option>
-            </select>
-            <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={e.septo} onChange={(ev) => mudar({ septo: ev.target.checked })} />
-              Septos
-            </label>
-            {e.septo && (
-              <div className="grid grid-cols-2 gap-2">
-                <label className="flex items-center justify-between">
-                  <span className="text-texto">Nº de septos</span>
-                  <input
-                    type="number"
-                    min={1}
-                    max={12}
-                    value={e.numeroSeptos}
-                    onChange={(ev) => mudar({ numeroSeptos: ev.target.value })}
-                    className="w-20 rounded-md border border-linha bg-fundo text-texto px-2 py-1 text-right"
-                  />
-                </label>
-                <label className="inline-flex items-center gap-2 text-texto">
-                  <input type="checkbox" checked={e.espesso} onChange={(ev) => mudar({ espesso: ev.target.checked })} />
-                  Espessos
-                </label>
-              </div>
-            )}
-            <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={e.calcGrossa} onChange={(ev) => mudar({ calcGrossa: ev.target.checked })} />
-              Calcificação grosseira
-            </label>
-            <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={e.nodulo} onChange={(ev) => mudar({ nodulo: ev.target.checked })} />
-              Nódulo/parênquima realçando
-            </label>
-          </div>
-
-          <div className="space-y-1">
-            <p className="font-semibold text-texto">Tamanho</p>
-            <input
-              placeholder="Maior diâmetro (cm)"
-              value={e.tamanho}
-              onChange={(ev) => mudar({ tamanho: ev.target.value })}
-              className="w-full rounded-md border border-linha bg-fundo text-texto px-3 py-2"
-            />
-          </div>
+          <Selecao rotulo="Conteúdo" valor={e.conteudo} onMudar={(conteudo) => mudar({ conteudo })} opcoes={[["", "Escolha…"], ["simples", "Líquido simples homogêneo (−9 a 20 UH)"], ["denso", "Homogêneo e denso, sem realce (ex.: ≥70 UH sem contraste)"], ["heterogeneo_t1", "RM: heterogêneo com hipersinal em T1 com saturação de gordura"]]} />
+          <Selecao rotulo="Septos" valor={e.septos} onMudar={(septos) => mudar({ septos })} opcoes={[["", "Escolha…"], ["0", "Nenhum"], ["1-3", "1 a 3"], ["4+", "4 ou mais"]]} />
+          <Selecao rotulo="Maior espessura da parede ou dos septos" valor={e.espessura} onMudar={(espessura) => mudar({ espessura })} opcoes={[["", "Escolha…"], ["2", "Fina, até 2 mm"], ["3", "3 mm"], ["4", "4 mm ou mais"]]} />
+          <Selecao rotulo="Realce da parede ou dos septos" valor={e.realce} onMudar={(realce) => mudar({ realce })} opcoes={[["", "Escolha…"], ["sim", "Sim"], ["nao", "Não"]]} />
+          <Caixa rotulo="Parede ou septo irregular (saliências ≤3 mm, ângulo obtuso)" marcado={e.irregular} onMudar={(irregular) => mudar({ irregular })} />
+          <Caixa rotulo="Nódulo com realce (≥4 mm com ângulo obtuso, ou qualquer tamanho com ângulo agudo)" marcado={e.nodulo} onMudar={(nodulo) => mudar({ nodulo })} />
+          <Caixa rotulo="Calcificação" marcado={e.calcificacao} onMudar={(calcificacao) => mudar({ calcificacao })} />
+          <Medida rotulo="Maior diâmetro (cm), opcional" valor={e.tamanho} onMudar={(tamanho) => mudar({ tamanho })} />
         </div>
 
-        <div className="rounded-lg border border-linha bg-painel p-4 space-y-2 text-sm">
-          <p className="font-semibold text-texto">Regras resumidas</p>
-          <ul className="list-disc pl-5 text-suave text-sm space-y-1.5">
-            <li>I/II: sem realce nodular; poucos septos finos ou calcificações grosseiras isoladas → sem seguimento.</li>
-            <li>IIF: múltiplos septos finos, realce discreto, sem nódulo/espessamento → TC/RM 6–12m, depois anual até 5a.</li>
-            <li>III: septos/parede espessos com realce; IV: nódulo/parênquima realçando.</li>
-          </ul>
-          <p className="text-xs text-suave">Simplificado; confirmar com critérios completos e correlacionar com URO/oncologia.</p>
-        </div>
+        <Regras
+          itens={[
+            "I: líquido simples, parede fina e lisa (≤2 mm), sem septo nem calcificação.",
+            "II: 1 a 3 septos finos, calcificação de qualquer tipo, ou conteúdo denso homogêneo.",
+            "IIF: 4 ou mais septos finos com realce, ou parede ou septo liso de 3 mm com realce.",
+            "III: parede ou septo com realce, de 4 mm ou mais ou irregular.",
+            "IV: nódulo com realce.",
+            "Seguimento do IIF: 6 e 12 meses, depois anual até 5 anos.",
+          ]}
+          nota="Não usar se mais de 25% da massa for sólida com realce: nesse caso é massa sólida."
+        />
       </section>
 
       <ResultadoCalculo resultado={bosniak(e)} onLimpar={() => setE(VAZIO)} referencia="bosniak" />

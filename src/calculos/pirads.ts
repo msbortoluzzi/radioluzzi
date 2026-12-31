@@ -17,16 +17,15 @@ export function pirads(e: EntradaPirads): Resultado {
     return incompleto(listar([[!e.zona, "zona"], [t2 === null, "escore T2"], [dwi === null, "escore DWI/ADC"]]))
   }
 
-  let cat: number
-  if (e.zona === "periferica") {
-    cat = dwi === 3 && e.dce ? 4 : dwi
-  } else {
-    cat = t2
-    if (dwi === 5) cat = 5
-    else if (dwi === 4 && cat < 4) cat = 4
-  }
-  if (cat === 4) {
-    // O tamanho decide entre 4 e 5.
+  // PI-RADS v2.1: DWI domina na zona periférica e T2 na transicional.
+  const periferica = e.zona === "periferica"
+  const dominante = periferica ? dwi : t2
+  let cat = dominante
+  if (periferica && dwi === 3 && e.dce) cat = 4
+  if (!periferica && t2 === 2 && dwi >= 4) cat = 3
+  if (!periferica && t2 === 3 && dwi === 5) cat = 4
+  if (dominante === 4) {
+    // 15 mm separa o escore 4 do 5 na sequência dominante. Não vale para quem chegou a 4 por DCE ou DWI.
     if (s === null) return incompleto(["tamanho (mm), que decide entre PI-RADS 4 e 5"])
     if (s >= 15) cat = 5
   }

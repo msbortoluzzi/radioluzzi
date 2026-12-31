@@ -93,7 +93,7 @@ export default function AdrenalPage() {
           </div>
           <p className="text-xs text-suave">
             APW = (Pico − Tardio) / (Pico − Sem contraste) × 100. RPW = (Pico − Tardio) / Pico × 100. Padrões usuais: APW ≥60% ou RPW ≥40%
-            → adenoma pobre em lipídios.
+            sugerem adenoma pobre em lipídios, com evidência muito baixa (ESE/ENSAT 2023). Homogênea e ≤10 UH dispensa novos exames em qualquer tamanho.
           </p>
         </div>
       </section>

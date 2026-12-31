@@ -2,17 +2,10 @@
 
 import { useState } from "react"
 import { aastBaco, type EntradaBaco } from "@/calculos/aast"
+import { Caixa, Regras, Selecao } from "@/components/campos"
 import ResultadoCalculo from "@/components/resultado-calculo"
 
-const VAZIO: EntradaBaco = {
-  hematoma: "nenhum",
-  hematomaExpansivo: false,
-  laceracao: "nenhuma",
-  extravasamento: false,
-  segmentar: false,
-  hilar: false,
-  destroco: false,
-}
+const VAZIO: EntradaBaco = { hematoma: "nenhum", hematomaExpansivo: false, laceracao: "nenhuma", sangramento: "nao", segmentar: false, hilar: false, destroco: false }
 
 export default function AastBacoTraumaPage() {
   const [e, setE] = useState(VAZIO)
@@ -21,80 +14,31 @@ export default function AastBacoTraumaPage() {
   return (
     <div className="space-y-6 max-w-4xl text-texto">
       <div className="space-y-2">
-        <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">AAST baço — trauma</h1>
-        <p className="text-sm text-suave">Classificação simplificada (I–V) para lesão esplênica.</p>
+        <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">AAST baço: trauma</h1>
+        <p className="text-sm text-suave">AAST 2018, graus I a V.</p>
       </div>
 
       <section className="grid gap-3 md:grid-cols-2">
         <div className="rounded-lg border border-linha bg-painel p-4 space-y-3 text-sm">
-          <div className="space-y-2">
-            <p className="font-semibold text-texto">Hematoma</p>
-            <select
-              value={e.hematoma}
-              onChange={(ev) => mudar({ hematoma: ev.target.value as EntradaBaco["hematoma"] })}
-              className="w-full rounded-md border border-linha bg-fundo text-texto px-3 py-2"
-            >
-              <option value="nenhum">Nenhum</option>
-              <option value="subcapsular<10">Subcapsular &lt;10%</option>
-              <option value="subcapsular10-50">Subcapsular 10–50%</option>
-              <option value="subcapsular>50/rupto">Subcapsular &gt;50% ou roto</option>
-              <option value="intraparenquimatoso<5">Intraparenquimatoso &lt;5 cm</option>
-              <option value="intraparenquimatoso>5">Intraparenquimatoso &gt;5 cm/expansivo</option>
-            </select>
-            {e.hematoma !== "nenhum" && (
-              <label className="inline-flex items-center gap-2 text-texto">
-                <input type="checkbox" checked={e.hematomaExpansivo} onChange={(ev) => mudar({ hematomaExpansivo: ev.target.checked })} />
-                Expansivo?
-              </label>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <p className="font-semibold text-texto">Laceração</p>
-            <select
-              value={e.laceracao}
-              onChange={(ev) => mudar({ laceracao: ev.target.value as EntradaBaco["laceracao"] })}
-              className="w-full rounded-md border border-linha bg-fundo text-texto px-3 py-2"
-            >
-              <option value="nenhuma">Nenhuma</option>
-              <option value="<1">&lt;1 cm</option>
-              <option value="1-3">1–3 cm</option>
-              <option value=">3">&gt;3 cm</option>
-            </select>
-            <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={e.extravasamento} onChange={(ev) => mudar({ extravasamento: ev.target.checked })} />
-              Extravasamento ativo
-            </label>
-          </div>
-
-          <div className="space-y-2">
-            <p className="font-semibold text-texto">Vascular / hilar</p>
-            <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={e.segmentar} onChange={(ev) => mudar({ segmentar: ev.target.checked })} />
-              Lesão vascular segmentar / infarto
-            </label>
-            <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={e.hilar} onChange={(ev) => mudar({ hilar: ev.target.checked })} />
-              Lesão hilar com devascularização
-            </label>
-            <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={e.destroco} onChange={(ev) => mudar({ destroco: ev.target.checked })} />
-              Baço destroçado
-            </label>
-          </div>
+          <Selecao rotulo="Hematoma" valor={e.hematoma} onMudar={(hematoma) => mudar({ hematoma })} opcoes={[["nenhum", "Nenhum"], ["subcapsular<10", "Subcapsular <10%"], ["subcapsular10-50", "Subcapsular 10–50%"], ["subcapsular>50/rupto", "Subcapsular >50% ou roto"], ["intraparenquimatoso<5", "Intraparenquimatoso <5 cm"], ["intraparenquimatoso>5", "Intraparenquimatoso ≥5 cm ou roto"]]} />
+          {e.hematoma !== "nenhum" && <Caixa rotulo="Hematoma expansivo" marcado={e.hematomaExpansivo} onMudar={(hematomaExpansivo) => mudar({ hematomaExpansivo })} />}
+          <Selecao rotulo="Laceração" valor={e.laceracao} onMudar={(laceracao) => mudar({ laceracao })} opcoes={[["nenhuma", "Nenhuma"], ["<1", "<1 cm"], ["1-3", "1–3 cm"], [">3", ">3 cm"]]} />
+          <Selecao rotulo="Lesão vascular ou sangramento ativo" valor={e.sangramento} onMudar={(sangramento) => mudar({ sangramento })} opcoes={[["nao", "Não"], ["contido", "Contido na cápsula"], ["peritonio", "Para o peritônio"]]} />
+          <Caixa rotulo="Laceração de vasos segmentares ou hilares, >25% desvascularizado" marcado={e.segmentar} onMudar={(segmentar) => mudar({ segmentar })} />
+          <Caixa rotulo="Lesão hilar com desvascularização do baço" marcado={e.hilar} onMudar={(hilar) => mudar({ hilar })} />
+          <Caixa rotulo="Baço destroçado" marcado={e.destroco} onMudar={(destroco) => mudar({ destroco })} />
         </div>
 
-        <div className="rounded-lg border border-linha bg-painel p-4 space-y-2 text-sm">
-          <p className="font-semibold text-texto">Regras resumidas</p>
-          <ul className="list-disc pl-5 text-suave text-sm space-y-1.5">
-            <li>I: hematoma subcapsular &lt;10% ou laceração capsular &lt;1 cm.</li>
-            <li>II: hematoma 10–50% ou intraparenquimatoso &lt;5 cm; laceração 1–3 cm.</li>
-            <li>III: hematoma &gt;50%/roto/expansivo ou intraparenquimatoso &gt;5 cm; laceração &gt;3 cm ou extravasamento.</li>
-            <li>IV: lesão vascular segmentar com infarto.</li>
-            <li>V: baço destroçado ou lesão hilar com devascularização.</li>
-          </ul>
-          <p className="text-xs text-suave">Simplificado; correlacionar com hemodinâmica e protocolo de trauma.</p>
-        </div>
+        <Regras
+          itens={[
+            "I: hematoma subcapsular <10% ou laceração <1 cm.",
+            "II: subcapsular 10–50%, intraparenquimatoso <5 cm ou laceração 1–3 cm.",
+            "III: subcapsular >50% ou roto, intraparenquimatoso ≥5 cm ou laceração >3 cm.",
+            "IV: lesão vascular ou sangramento contido na cápsula, ou >25% desvascularizado.",
+            "V: sangramento para o peritônio, baço destroçado ou desvascularizado.",
+          ]}
+          nota="Com lesões múltiplas, subir um grau até o III. Correlacionar com a hemodinâmica."
+        />
       </section>
 
       <ResultadoCalculo resultado={aastBaco(e)} onLimpar={() => setE(VAZIO)} referencia="aastBaco" />

@@ -36,19 +36,19 @@ export default function LiradsPage() {
               onChange={(ev) => mudar({ tamanho: ev.target.value })}
               className="rounded-md border border-linha bg-fundo text-texto px-3 py-2"
             />
-            <label className="inline-flex items-center gap-2 text-texto">
+            <label className="flex items-center gap-2 text-texto">
               <input type="checkbox" checked={e.aphe} onChange={(ev) => mudar({ aphe: ev.target.checked })} />
               APHE (hiperrealce arterial não periférico)
             </label>
-            <label className="inline-flex items-center gap-2 text-texto">
+            <label className="flex items-center gap-2 text-texto">
               <input type="checkbox" checked={e.washout} onChange={(ev) => mudar({ washout: ev.target.checked })} />
               Washout portal/tardio
             </label>
-            <label className="inline-flex items-center gap-2 text-texto">
+            <label className="flex items-center gap-2 text-texto">
               <input type="checkbox" checked={e.capsula} onChange={(ev) => mudar({ capsula: ev.target.checked })} />
               Cápsula tardia
             </label>
-            <label className="inline-flex items-center gap-2 text-texto">
+            <label className="flex items-center gap-2 text-texto">
               <input type="checkbox" checked={e.crescimento} onChange={(ev) => mudar({ crescimento: ev.target.checked })} />
               Crescimento limiar
             </label>
@@ -64,20 +64,20 @@ export default function LiradsPage() {
               <strong>Cápsula:</strong> realce periférico suave e tardio.
             </p>
             <p>
-              <strong>Crescimento limiar:</strong> aumento ≥50% em até 6 meses ou ≥100% em 6–12 meses.
+              <strong>Crescimento limiar:</strong> aumento ≥50% do diâmetro em até 6 meses.
             </p>
           </div>
         </div>
 
         <div className="rounded-lg border border-linha bg-painel p-4 space-y-2 text-sm">
           <h2 className="text-sm font-semibold text-texto">Situações especiais</h2>
-          <label className="inline-flex items-center gap-2 text-texto">
+          <label className="flex items-center gap-2 text-texto">
             <input type="checkbox" checked={e.benigno} onChange={(ev) => mudar({ benigno: ev.target.checked })} />
             Benigno: cisto simples, hemangioma, HNF típica
           </label>
           <p className="text-xs text-suave">Marca como LR-1/2 e dispensa seguimento.</p>
 
-          <label className="inline-flex items-center gap-2 text-texto">
+          <label className="flex items-center gap-2 text-texto">
             <input type="checkbox" checked={e.targetoide} onChange={(ev) => mudar({ targetoide: ev.target.checked })} />
             Realce alvo / restrição difusa marcada (LR-M)
           </label>
@@ -85,7 +85,7 @@ export default function LiradsPage() {
             Realce periférico progressivo (“target”), difusão/ADC muito restritos ou hipossinal T2 marcado → malignidade não HCC → biópsia/estadiar.
           </p>
 
-          <label className="inline-flex items-center gap-2 text-texto">
+          <label className="flex items-center gap-2 text-texto">
             <input type="checkbox" checked={e.tiv} onChange={(ev) => mudar({ tiv: ev.target.checked })} />
             Tumor em veia (LR-TIV)
           </label>

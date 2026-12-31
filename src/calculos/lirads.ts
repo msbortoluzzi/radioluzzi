@@ -18,18 +18,25 @@ function classificar(e: EntradaLirads, s: number | null): [string, string, strin
   if (e.targetoide) return ["LR-M", "Realce alvo/restrição marcante sugere malignidade não HCC.", "Considerar biópsia/estadiamento."]
   if (s === null) return null
 
+  // Tabela diagnóstica do LI-RADS v2018: tamanho, APHE e número de critérios maiores adicionais.
   const { aphe, washout, capsula, crescimento } = e
-  const outro = washout || capsula || crescimento
-  if (s < 10) return ["LR-3", "Lesão <10 mm em fígado de risco.", "Imagem em 3–6 meses."]
-  if (s < 20) {
-    if (aphe && washout && (capsula || crescimento)) return ["LR-5", "10–19 mm com APHE + washout + cápsula/threshold growth.", "Tratar como HCC (multidisciplinar)."]
-    if (aphe && outro) return ["LR-4", "APHE + um maior adicional em 10–19 mm.", "Curto seguimento ou biópsia."]
-    if (aphe) return ["LR-3", "APHE isolado em 10–19 mm.", "Imagem em 3–6 meses."]
-    return ["LR-3", "Sem APHE em 10–19 mm.", "Imagem em 3–6 meses."]
-  }
-  if (aphe && outro) return ["LR-5", "≥20 mm com APHE + washout/cápsula/threshold growth.", "Tratar como HCC (multidisciplinar)."]
-  if (aphe) return ["LR-4", "≥20 mm com APHE isolado.", "Biópsia ou seguimento curto."]
-  return ["LR-3", "≥20 mm sem APHE.", "Imagem em curto prazo; considerar avaliação adicional."]
+  const n = [washout, capsula, crescimento].filter(Boolean).length
+  const faixa = s < 10 ? "<10 mm" : s < 20 ? "10–19 mm" : "≥20 mm"
+  const adicionais = n === 0 ? "sem outro critério maior" : n === 1 ? "1 critério maior adicional" : `${n} critérios maiores adicionais`
+  const detalhe = `${faixa}, ${aphe ? "com" : "sem"} APHE, ${adicionais}.`
+
+  let cat: "LR-3" | "LR-4" | "LR-5"
+  if (!aphe) cat = n >= (s < 20 ? 2 : 1) ? "LR-4" : "LR-3"
+  else if (s < 10) cat = n === 0 ? "LR-3" : "LR-4"
+  else if (s < 20) cat = n === 0 ? "LR-3" : n === 1 && capsula ? "LR-4" : "LR-5"
+  else cat = n === 0 ? "LR-4" : "LR-5"
+
+  const conduta = {
+    "LR-3": "Repetir ou complementar a imagem em 3–6 meses.",
+    "LR-4": "Discussão multidisciplinar; pode incluir biópsia.",
+    "LR-5": "Tratar como HCC (multidisciplinar).",
+  }[cat]
+  return [cat, detalhe, conduta]
 }
 
 export function lirads(e: EntradaLirads): Resultado {

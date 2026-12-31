@@ -1,18 +1,13 @@
 "use client"
 
 import { useState } from "react"
-import { oradsUs, type EntradaOradsUs } from "@/calculos/orads-us"
+import { TIPOS_US, usaColor, usaPapilas, usaSombra, oradsUs, type EntradaOradsUs } from "@/calculos/orads-us"
+import { Caixa, Medida, Regras, Selecao } from "@/components/campos"
 import ResultadoCalculo from "@/components/resultado-calculo"
 
-const VAZIO: EntradaOradsUs = {
-  tipo: "",
-  papilas: "",
-  solido: false,
-  ascite: false,
-  color: "",
-  tamanho: "",
-  bilateral: false,
-}
+const VAZIO: EntradaOradsUs = { tipo: "", menopausa: "", tamanho: "", color: "", papilas: "", sombra: "", ascite: false, bilateral: false }
+
+const TIPOS = [["", "Escolha…"], ...Object.entries(TIPOS_US)] as [EntradaOradsUs["tipo"], string][]
 
 export default function OradsUsPage() {
   const [e, setE] = useState(VAZIO)
@@ -22,95 +17,31 @@ export default function OradsUsPage() {
     <div className="space-y-6 max-w-4xl text-texto">
       <div className="space-y-2">
         <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">O-RADS US</h1>
-        <p className="text-sm text-suave">Versão simplificada (componentes principais). Uso assistivo.</p>
+        <p className="text-sm text-suave">O-RADS para ultrassom de lesão anexial.</p>
       </div>
 
       <section className="grid gap-3 md:grid-cols-2">
         <div className="rounded-lg border border-linha bg-painel p-4 space-y-3 text-sm">
-          <div className="space-y-2">
-            <p className="font-semibold text-texto">Morfologia</p>
-            <select
-              value={e.tipo}
-              onChange={(ev) => mudar({ tipo: ev.target.value as EntradaOradsUs["tipo"] })}
-              className="w-full rounded-md border border-linha bg-fundo text-texto px-3 py-2"
-            >
-              <option value="">Morfologia…</option>
-              <option value="simples">Cisto simples</option>
-              <option value="unilocular">Unilocular (sem sólido)</option>
-              <option value="multilocular">Multilocular (sem sólido)</option>
-              <option value="complexo">Complexo (outros)</option>
-            </select>
-            <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={e.solido} onChange={(ev) => mudar({ solido: ev.target.checked })} />
-              Componente sólido presente
-            </label>
-            <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={e.ascite} onChange={(ev) => mudar({ ascite: ev.target.checked })} />
-              Ascite
-            </label>
-            <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={e.bilateral} onChange={(ev) => mudar({ bilateral: ev.target.checked })} />
-              Bilateral
-            </label>
-          </div>
-
-          <div className="space-y-2">
-            <p className="font-semibold text-texto">Papilas / Color score</p>
-            <label className="flex items-center justify-between">
-              <span className="text-texto">Número de papilas</span>
-              <input
-                type="number"
-                min={0}
-                max={5}
-                value={e.papilas}
-                onChange={(ev) => mudar({ papilas: ev.target.value })}
-                className="w-24 rounded-md border border-linha bg-fundo text-texto px-2 py-1 text-right"
-              />
-            </label>
-            <label className="flex items-center justify-between">
-              <span className="text-texto">Color score (1–4)</span>
-              <select
-                value={e.color}
-                onChange={(ev) => mudar({ color: ev.target.value })}
-                className="rounded-md border border-linha bg-fundo text-texto px-2 py-1"
-              >
-                <option value="">Escolha…</option>
-                <option value="1">1 – sem fluxo</option>
-                <option value="2">2 – escasso</option>
-                <option value="3">3 – moderado</option>
-                <option value="4">4 – abundante</option>
-              </select>
-            </label>
-          </div>
-
-          <div className="space-y-1">
-            <p className="font-semibold text-texto">Tamanho</p>
-            <input
-              placeholder="Maior diâmetro (cm)"
-              value={e.tamanho}
-              onChange={(ev) => mudar({ tamanho: ev.target.value })}
-              className="w-full rounded-md border border-linha bg-fundo text-texto px-3 py-2"
-            />
-          </div>
+          <Selecao rotulo="Menopausa" valor={e.menopausa} onMudar={(menopausa) => mudar({ menopausa })} opcoes={[["", "Escolha…"], ["pre", "Pré-menopausa"], ["pos", "Pós-menopausa"]]} />
+          <Selecao rotulo="Tipo de lesão" valor={e.tipo} onMudar={(tipo) => mudar({ tipo })} opcoes={TIPOS} />
+          <Medida rotulo="Maior diâmetro (cm)" valor={e.tamanho} onMudar={(tamanho) => mudar({ tamanho })} />
+          {usaColor(e.tipo) && <Selecao rotulo="Color score" valor={e.color} onMudar={(color) => mudar({ color })} opcoes={[["", "Escolha…"], ["1", "1: sem fluxo"], ["2", "2: escasso"], ["3", "3: moderado"], ["4", "4: abundante"]]} />}
+          {usaPapilas(e.tipo) && <Selecao rotulo="Projeções papilares" valor={e.papilas} onMudar={(papilas) => mudar({ papilas })} opcoes={[["", "Escolha…"], ["0-3", "Nenhuma a 3"], ["4+", "4 ou mais"]]} />}
+          {usaSombra(e) && <Selecao rotulo="Sombra acústica" valor={e.sombra} onMudar={(sombra) => mudar({ sombra })} opcoes={[["", "Escolha…"], ["sim", "Sim"], ["nao", "Não"]]} />}
+          <Caixa rotulo="Ascite ou nódulos peritoneais" marcado={e.ascite} onMudar={(ascite) => mudar({ ascite })} />
+          <Caixa rotulo="Bilateral" marcado={e.bilateral} onMudar={(bilateral) => mudar({ bilateral })} />
         </div>
 
-        <div className="rounded-lg border border-linha bg-painel p-4 space-y-2 text-sm">
-          <p className="font-semibold text-texto">Regras resumidas</p>
-          <ul className="list-disc pl-5 text-suave text-sm space-y-1.5">
-            <li>Simples/unilocular &lt;10 cm, color ≤2 → O-RADS 2 (baixo risco).</li>
-            <li>Multilocular sem sólido/papila → O-RADS 3 (se &lt;10 cm) ou 4 (≥10 cm).</li>
-            <li>Qualquer sólido/papila ou color ≥3 → O-RADS 4; se achados francamente suspeitos (ascite, ≥4 papilas, color 4) → O-RADS 5.</li>
-          </ul>
-          <div className="text-xs text-suave space-y-1">
-            <p>
-              <strong>Papilas:</strong> projeções no interior do cisto. Quanto mais papilas (≥4) e vascularizadas, maior o risco.
-            </p>
-            <p>
-              <strong>Color score:</strong> 1 = sem fluxo; 2 = escasso; 3 = moderado; 4 = abundante/central. Scores 3–4 aumentam a suspeição.
-            </p>
-            Simplificado para apoio. Confirmar com protocolo O-RADS US completo (septo, sombra, volume, idade/menopausa).
-          </div>
-        </div>
+        <Regras
+          itens={[
+            "1: cisto simples ≤3 cm na pré-menopausa.",
+            "2: cisto simples, unilocular liso ou bilocular liso <10 cm; lesão benigna típica <10 cm.",
+            "3: os mesmos com ≥10 cm; unilocular irregular; multilocular liso <10 cm com color 1–3; sólida lisa com color 1, ou 2–3 com sombra.",
+            "4: multilocular liso ≥10 cm ou color 4; bi ou multilocular irregular; unilocular com sólido e até 3 papilas; bi ou multilocular com sólido e color 1–2; sólida lisa com color 2–3.",
+            "5: 4 ou mais papilas; bi ou multilocular com sólido e color 3–4; sólida lisa com color 4; sólida irregular; ascite ou nódulos peritoneais.",
+          ]}
+          nota="Papila: projeção sólida de pelo menos 3 mm para dentro do cisto. Confirmar com a tabela completa do ACR."
+        />
       </section>
 
       <ResultadoCalculo resultado={oradsUs(e)} onLimpar={() => setE(VAZIO)} referencia="oradsUs" />

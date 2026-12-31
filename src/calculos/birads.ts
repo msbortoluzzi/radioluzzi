@@ -1,6 +1,6 @@
 import { listar } from "./base.ts"
 
-export type BiradsCat = "0" | "2" | "3" | "4A" | "4B" | "4C" | "5" | ""
+export type BiradsCat = "0" | "2" | "3" | "4" | "4A" | "4B" | "4C" | "5" | ""
 
 export type AchadoMama = {
   tipo: "nódulo" | "cisto"
@@ -44,11 +44,8 @@ export const achadoVazio = (): AchadoMama => ({
   correlacaoMammo: "",
 })
 
-/** Cisto anecoico ou complexo é classificado só pela ecogenicidade. */
-const cistoDireto = (a: AchadoMama) => a.tipo === "cisto" && /aneco|complexo/.test(a.ecogenicidade)
-
 export function faltamBirads(a: AchadoMama): string[] {
-  if (cistoDireto(a)) return []
+  if (a.tipo === "cisto") return listar([[!a.ecogenicidade, "ecogenicidade"]])
   return listar([
     [!a.forma, "forma"],
     [!a.orientacao, "orientação"],
@@ -59,27 +56,36 @@ export function faltamBirads(a: AchadoMama): string[] {
   ])
 }
 
+/** Achado que, sozinho, tira o nódulo do padrão benigno. */
+function suspeito(a: AchadoMama): boolean {
+  return (
+    a.forma === "irregular" ||
+    a.orientacao === "não paralela" ||
+    a.margens.some((m) => !["circunscritas", "regulares"].includes(m)) ||
+    a.ecogenicidade === "complexo" ||
+    a.acustica === "atenuação" ||
+    a.calcificacoes === "microcalcificações" ||
+    (a.observacao === "em crescimento" && a.ecogenicidade !== "anecoico") ||
+    Object.values(a.associados).some(Boolean) ||
+    Object.values(a.axila).some(Boolean) ||
+    a.correlacaoMammo.toLowerCase().includes("suspeita")
+  )
+}
+
+/**
+ * Sem soma de pontos. Padrão benigno típico: 3 (cisto simples: 2). Com achado suspeito: 4, e a
+ * subdivisão A/B/C (ou 5) é do radiologista. Fora desses padrões não há sugestão ("").
+ */
 export function sugerirBirads(a: AchadoMama): BiradsCat {
   if (faltamBirads(a).length) return ""
-  if (cistoDireto(a)) return a.ecogenicidade.includes("aneco") ? "2" : "4A"
-
-  const tem = (m: string) => a.margens.includes(m)
-  let sus = 0
-  if (a.forma === "irregular") sus += 1
-  if (a.orientacao === "não paralela") sus += 1
-  if (tem("indistintas")) sus += 1
-  if (tem("angular")) sus += 1
-  if (tem("microlobuladas")) sus += 1
-  if (tem("espiculadas")) sus += 2
-  if (/hipoeco|heterog|complex/.test(a.ecogenicidade)) sus += 1
-  if (/atenua|sombra/.test(a.acustica)) sus += 1
-  if (a.calcificacoes.includes("micro")) sus += 1
-  if (a.associados.lnSus) sus += 2
-  if (a.associados.distorcao) sus += 2
-  if (a.associados.espDuctal) sus += 1
-  if (a.axila.cortical || a.axila.hilo || a.axila.arredondado) sus += 1
-  if (a.correlacaoMammo.toLowerCase().includes("suspeita")) sus += 1
-  return (["2", "3", "4A", "4B", "4C"] as const)[sus] ?? "5"
+  if (suspeito(a)) return "4"
+  if (a.tipo === "cisto") return a.ecogenicidade === "anecoico" ? "2" : ""
+  const tipico =
+    a.forma === "oval" &&
+    ["isoecogênico", "hipoecoico"].includes(a.ecogenicidade) &&
+    (a.acustica.startsWith("sem") || a.acustica === "reforço") &&
+    a.calcificacoes === "sem calcificações"
+  return tipico ? "3" : ""
 }
 
 export function fraseBirads(a: AchadoMama): string {

@@ -2,15 +2,10 @@
 
 import { useState } from "react"
 import { massaRenal, type EntradaMassaRenal } from "@/calculos/massa-renal"
+import { Caixa, Medida, Regras, Selecao } from "@/components/campos"
 import ResultadoCalculo from "@/components/resultado-calculo"
 
-const VAZIO: EntradaMassaRenal = {
-  tipo: "",
-  realce: "",
-  tamanho: "",
-  trombose: false,
-  metastatico: false,
-}
+const VAZIO: EntradaMassaRenal = { tipo: "", realce: "", homogenea: "", uh: "", fase: "", tamanho: "", sintomas: false, trombose: false, metastatico: false }
 
 export default function IncidentalRenalPage() {
   const [e, setE] = useState(VAZIO)
@@ -20,63 +15,37 @@ export default function IncidentalRenalPage() {
     <div className="space-y-6 max-w-4xl text-texto">
       <div className="space-y-2">
         <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">Massa renal incidental (ACR)</h1>
-        <p className="text-sm text-suave">Simplificado para achados incidentais em TC/RM/US.</p>
+        <p className="text-sm text-suave">ACR 2018, para achado incidental em TC.</p>
       </div>
 
       <section className="grid gap-3 md:grid-cols-2">
         <div className="rounded-lg border border-linha bg-painel p-4 space-y-3 text-sm">
-          <div className="space-y-1">
-            <p className="font-semibold text-texto">Tipo e realce</p>
-            <select
-              value={e.tipo}
-              onChange={(ev) => mudar({ tipo: ev.target.value as EntradaMassaRenal["tipo"] })}
-              className="w-full rounded-md border border-linha bg-fundo text-texto px-3 py-2"
-            >
-              <option value="">Tipo da lesão…</option>
-              <option value="indeterminado">Indeterminado</option>
-              <option value="cisto">Cisto</option>
-              <option value="solido">Sólido</option>
-            </select>
-            <select
-              aria-label="Realce"
-              value={e.realce}
-              onChange={(ev) => mudar({ realce: ev.target.value as EntradaMassaRenal["realce"] })}
-              className="w-full rounded-md border border-linha bg-fundo text-texto px-3 py-2"
-            >
-              <option value="">Realce…</option>
-              <option value="sim">Com realce perceptível</option>
-              <option value="nao">Sem realce</option>
-            </select>
-          </div>
-
-          <div className="space-y-1">
-            <p className="font-semibold text-texto">Tamanho / bandeiras</p>
-            <input
-              placeholder="Maior diâmetro (cm)"
-              value={e.tamanho}
-              onChange={(ev) => mudar({ tamanho: ev.target.value })}
-              className="w-full rounded-md border border-linha bg-fundo text-texto px-3 py-2"
-            />
-            <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={e.trombose} onChange={(ev) => mudar({ trombose: ev.target.checked })} />
-              Trombo em veia renal/VCI
-            </label>
-            <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={e.metastatico} onChange={(ev) => mudar({ metastatico: ev.target.checked })} />
-              Paciente oncológico (metástase possível)
-            </label>
-          </div>
+          <Selecao rotulo="Tipo da lesão" valor={e.tipo} onMudar={(tipo) => mudar({ tipo })} opcoes={[["", "Escolha…"], ["indeterminado", "Ainda não caracterizada"], ["cisto", "Cística"], ["solido", "Sólida com realce"], ["gordura", "Com gordura macroscópica"]]} />
+          {e.tipo === "cisto" && <Selecao rotulo="Realce" valor={e.realce} onMudar={(realce) => mudar({ realce })} opcoes={[["", "Escolha…"], ["sim", "Sim"], ["nao", "Não"]]} />}
+          {e.tipo === "indeterminado" && <Selecao rotulo="Homogênea?" valor={e.homogenea} onMudar={(homogenea) => mudar({ homogenea })} opcoes={[["", "Escolha…"], ["sim", "Sim"], ["nao", "Não"]]} />}
+          {e.tipo === "indeterminado" && e.homogenea === "sim" && (
+            <>
+              <Medida rotulo="Atenuação (UH)" valor={e.uh} onMudar={(uh) => mudar({ uh })} />
+              <Selecao rotulo="Fase da medida" valor={e.fase} onMudar={(fase) => mudar({ fase })} opcoes={[["", "Escolha…"], ["sem", "Sem contraste"], ["com", "Com contraste"]]} />
+            </>
+          )}
+          <Medida rotulo="Maior diâmetro (cm)" valor={e.tamanho} onMudar={(tamanho) => mudar({ tamanho })} />
+          {e.tipo === "gordura" && <Caixa rotulo="Sintomática, crescimento rápido ou aneurisma >5 mm" marcado={e.sintomas} onMudar={(sintomas) => mudar({ sintomas })} />}
+          <Caixa rotulo="Trombo em veia renal/VCI" marcado={e.trombose} onMudar={(trombose) => mudar({ trombose })} />
+          <Caixa rotulo="Paciente oncológico (metástase possível)" marcado={e.metastatico} onMudar={(metastatico) => mudar({ metastatico })} />
         </div>
 
-        <div className="rounded-lg border border-linha bg-painel p-4 space-y-2 text-sm">
-          <p className="font-semibold text-texto">Regras resumidas</p>
-          <ul className="list-disc pl-5 text-suave text-sm space-y-1.5">
-            <li>Cisto simples: sem seguimento.</li>
-            <li>Sólido &lt;1 cm: TC/RM 6–12m; 1–2 cm: caracterizar (RM/TC) e seguir vs. biópsia; 2–4 cm: urologia (parcial/biópsia); &gt;4 cm: onco-urologia.</li>
-            <li>Contexto oncológico ou trombo: estadiar/encaminhar.</li>
-          </ul>
-          <p className="text-xs text-suave">Simplificado; use critérios Bosniak para cistos complexos e fases multiparamétricas para sólidos.</p>
-        </div>
+        <Regras
+          itens={[
+            "Homogênea de −10 a 20 UH, ou ≥70 UH sem contraste: benigna, sem seguimento.",
+            "Homogênea de 21 a 69 UH, ou heterogênea: caracterizar com TC ou RM sem e com contraste.",
+            "Cística com realce: classificar pelo Bosniak.",
+            "Sólida <1 cm: controle semestral, depois anual, até passar de 1 cm. 1 a 4 cm: urologia, considerar biópsia. >4 cm: tratamento.",
+            "Com gordura: <4 cm e assintomática, sem seguimento; ≥4 cm ou sintomática, urologia.",
+            "Trombo ou paciente oncológico: estadiar e encaminhar.",
+          ]}
+          nota="Lesão muito pequena para caracterizar e com aspecto de cisto simples costuma ser benigna. Considerar expectativa de vida e comorbidades."
+        />
       </section>
 
       <ResultadoCalculo resultado={massaRenal(e)} onLimpar={() => setE(VAZIO)} referencia="massaRenal" />
