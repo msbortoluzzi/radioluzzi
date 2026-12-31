@@ -1,6 +1,8 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useState } from "react"
+import { pancreas } from "@/calculos/pancreas"
+import ResultadoCalculo from "@/components/resultado-calculo"
 
 type Worrisome = {
   mainDuct: boolean
@@ -9,57 +11,19 @@ type Worrisome = {
   jaundice: boolean
 }
 
+const SEM_ALARME: Worrisome = { mainDuct: false, muralNodule: false, solid: false, jaundice: false }
+
 export default function IncidentalPancreasPage() {
   const [diametro, setDiametro] = useState<string>("")
   const [multiplas, setMultiplas] = useState<boolean>(false)
-  const [w, setW] = useState<Worrisome>({ mainDuct: false, muralNodule: false, solid: false, jaundice: false })
+  const [w, setW] = useState<Worrisome>(SEM_ALARME)
 
-  const sizeCm = useMemo(() => Number(diametro.replace(",", ".")), [diametro])
-  const temWorrisome = w.mainDuct || w.muralNodule || w.solid || w.jaundice
-
-  const plano = useMemo(() => {
-    const s = Number.isFinite(sizeCm) ? sizeCm : NaN
-    if (Number.isNaN(s)) return { cat: "Informe o tamanho (cm)", conduta: "Preencha o maior diâmetro." }
-
-    if (temWorrisome) {
-      return {
-        cat: "Sinais de alto/alerta",
-        conduta: "RM/MRCP ou TC de protocolo pancreático + avaliação em centro especializado; considerar ecoendoscopia."
-      }
-    }
-
-    if (s < 1.5) {
-      return {
-        cat: "<1,5 cm sem sinais",
-        conduta: "Cisto presumidamente seroso/BD-IPMN de baixo risco → imagem em 2 anos; se estável, alta."
-      }
-    }
-
-    if (s >= 1.5 && s < 2.5) {
-      return {
-        cat: "1,5–2,4 cm sem sinais",
-        conduta: "RM/MRCP em 1 ano; se estável, seguir a cada 2 anos por até 5 anos."
-      }
-    }
-
-    if (s >= 2.5 && s < 3) {
-      return {
-        cat: "2,5–2,9 cm sem sinais",
-        conduta: "RM/MRCP ou TC em 6–12 meses; considerar ecoendoscopia para cisto mucinoso."
-      }
-    }
-
-    return {
-      cat: "≥3,0 cm sem sinais",
-      conduta: "RM/TC + ecoendoscopia; avaliação multidisciplinar (cisto mucinoso de maior risco)."
-    }
-  }, [sizeCm, temWorrisome])
-
-  const resumo = useMemo(() => {
-    const sTxt = Number.isFinite(sizeCm) ? `${sizeCm.toFixed(1)} cm` : "tamanho não informado"
-    const wTxt = temWorrisome ? "com sinal de alarme" : "sem sinais de alarme"
-    return `Cisto pancreático incidental ${sTxt}, ${wTxt}${multiplas ? ", múltiplos cistos" : ""}. Plano: ${plano.conduta}`
-  }, [sizeCm, temWorrisome, multiplas, plano])
+  const resultado = pancreas({ diametro, multiplas, alarme: Object.values(w).some(Boolean) })
+  const limpar = () => {
+    setDiametro("")
+    setMultiplas(false)
+    setW(SEM_ALARME)
+  }
 
   return (
     <div className="space-y-6 max-w-4xl text-texto">
@@ -116,38 +80,7 @@ export default function IncidentalPancreasPage() {
         </div>
       </section>
 
-      <section className="rounded-lg border border-linha bg-painel p-4 space-y-3">
-        <div className="flex flex-wrap items-center gap-3 text-sm text-texto">
-          <span className="px-3 py-1 rounded-md border border-linha">{plano.cat}</span>
-          <span className="px-3 py-1 rounded-md border border-linha">Conduta: {plano.conduta}</span>
-        </div>
-        <div className="space-y-1">
-          <p className="text-xs text-suave">Pré-laudo</p>
-          <textarea
-            value={resumo}
-            readOnly
-            className="w-full min-h-[120px] rounded-md border border-linha bg-fundo text-texto px-3 py-2 text-sm"
-          />
-        </div>
-        <div className="flex gap-2">
-          <button
-            onClick={() => void navigator.clipboard.writeText(resumo)}
-            className="px-4 py-2 rounded-md bg-marca text-fundo text-sm hover:bg-marca/85"
-          >
-            Copiar
-          </button>
-          <button
-            onClick={() => {
-              setDiametro("")
-              setMultiplas(false)
-              setW({ mainDuct: false, muralNodule: false, solid: false, jaundice: false })
-            }}
-            className="px-4 py-2 rounded-md border border-linha text-texto text-sm"
-          >
-            Limpar
-          </button>
-        </div>
-      </section>
+      <ResultadoCalculo resultado={resultado} onLimpar={limpar} referencia="pancreas" />
     </div>
   )
 }

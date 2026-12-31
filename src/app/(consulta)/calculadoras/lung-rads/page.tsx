@@ -1,70 +1,20 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useState } from "react"
+import { lungRads, type EntradaLungRads } from "@/calculos/lung-rads"
+import ResultadoCalculo from "@/components/resultado-calculo"
 
-type TipoNodulo = "solido" | "part-solido" | "vidro-fosco"
+const VAZIO: EntradaLungRads = {
+  tipo: "",
+  diametro: "",
+  solido: "",
+  novo: false,
+  cresceu: false,
+}
 
 export default function LungRadsPage() {
-  const [tipo, setTipo] = useState<TipoNodulo>("solido")
-  const [diametro, setDiametro] = useState<string>("")
-  const [solidoComp, setSolidoComp] = useState<string>("") // para part-sólido
-  const [novo, setNovo] = useState<boolean>(false)
-  const [cresceu, setCresceu] = useState<boolean>(false) // crescimento >=1.5 mm
-
-  const size = useMemo(() => Number(diametro.replace(",", ".")), [diametro])
-  const sizeSolido = useMemo(() => Number(solidoComp.replace(",", ".")), [solidoComp])
-
-  const categoria = useMemo(() => {
-    const s = Number.isFinite(size) ? size : NaN
-    const ss = Number.isFinite(sizeSolido) ? sizeSolido : NaN
-    const flagCresc = novo || cresceu
-
-    // Ground-glass
-    if (tipo === "vidro-fosco") {
-      if (!Number.isNaN(s) && s >= 30) {
-        return { cat: "Lung-RADS 3", detalhe: "Vidro fosco ≥30 mm.", conduta: "LDCT em 6 meses." }
-      }
-      return { cat: "Lung-RADS 2", detalhe: "Vidro fosco <30 mm.", conduta: "LDCT anual." }
-    }
-
-    // Part-sólido
-    if (tipo === "part-solido") {
-      if (!Number.isNaN(ss) && ss >= 6) {
-        return { cat: "Lung-RADS 4B", detalhe: "Componente sólido ≥6 mm.", conduta: "LDCT em 3 meses ou PET/TC/biópsia." }
-      }
-      if (!Number.isNaN(ss) && ss >= 4) {
-        return { cat: "Lung-RADS 4A", detalhe: "Componente sólido 4–5.9 mm.", conduta: "LDCT em 3 meses." }
-      }
-      return { cat: "Lung-RADS 3", detalhe: "Part-sólido com componente sólido <4 mm.", conduta: "LDCT em 6 meses." }
-    }
-
-    // Sólido
-    if (!Number.isNaN(s)) {
-      if (s < 6 && !flagCresc) return { cat: "Lung-RADS 2", detalhe: "Sólido <6 mm estável.", conduta: "LDCT anual." }
-      if (s >= 6 && s < 8 && !flagCresc) return { cat: "Lung-RADS 3", detalhe: "Sólido 6–7.9 mm estável.", conduta: "LDCT em 6 meses." }
-      if (s >= 8 && s < 15 && !flagCresc) return { cat: "Lung-RADS 4A", detalhe: "Sólido 8–14.9 mm estável.", conduta: "LDCT em 3 meses; considerar PET/TC." }
-      if (s >= 15 && !flagCresc) return { cat: "Lung-RADS 4B", detalhe: "Sólido ≥15 mm estável.", conduta: "Avaliação diagnóstica (PET/TC, biópsia)." }
-
-      if (flagCresc) {
-        if (s < 6) return { cat: "Lung-RADS 3", detalhe: "Sólido <6 mm novo/cresceu.", conduta: "LDCT em 6 meses." }
-        if (s >= 6 && s < 8) return { cat: "Lung-RADS 4A", detalhe: "Sólido 6–7.9 mm novo/cresceu.", conduta: "LDCT em 3 meses; considerar PET/TC." }
-        if (s >= 8) return { cat: "Lung-RADS 4B", detalhe: "Sólido ≥8 mm novo/cresceu.", conduta: "PET/TC e/ou biópsia." }
-      }
-    }
-
-    return { cat: "Indeterminado", detalhe: "Preencha tamanho.", conduta: "Informar diâmetro e tipo." }
-  }, [tipo, size, sizeSolido, novo, cresceu])
-
-  const resumo = useMemo(() => {
-    const tamTxt = Number.isFinite(size) ? `${size.toFixed(1)} mm` : "tamanho não informado"
-    const solTxt = tipo === "part-solido" ? `; sólido ${Number.isFinite(sizeSolido) ? `${sizeSolido.toFixed(1)} mm` : "N/D"}` : ""
-    const flags = []
-    if (novo) flags.push("nódulo novo")
-    if (cresceu) flags.push("crescimento ≥1.5 mm")
-    const flagTxt = flags.length ? ` (${flags.join(", ")})` : ""
-    const tipoTxt = tipo === "solido" ? "sólido" : tipo === "part-solido" ? "part-sólido" : "vidro fosco"
-    return `Nódulo ${tipoTxt} ${tamTxt}${solTxt}${flagTxt}. ${categoria.cat}. ${categoria.detalhe} Conduta: ${categoria.conduta}`
-  }, [tipo, size, sizeSolido, novo, cresceu, categoria])
+  const [e, setE] = useState(VAZIO)
+  const mudar = (parte: Partial<EntradaLungRads>) => setE((atual) => ({ ...atual, ...parte }))
 
   return (
     <div className="space-y-6 max-w-4xl text-texto">
@@ -78,25 +28,26 @@ export default function LungRadsPage() {
           <div className="space-y-2">
             <p className="font-semibold text-texto">Tipo e tamanhos</p>
             <select
-              value={tipo}
-              onChange={(e) => setTipo(e.target.value as TipoNodulo)}
+              value={e.tipo}
+              onChange={(ev) => mudar({ tipo: ev.target.value as EntradaLungRads["tipo"] })}
               className="w-full rounded-md border border-linha bg-fundo text-texto px-3 py-2"
             >
+              <option value="">Tipo do nódulo…</option>
               <option value="solido">Sólido</option>
               <option value="part-solido">Part-sólido</option>
               <option value="vidro-fosco">Vidro fosco (puro)</option>
             </select>
             <input
               placeholder="Maior diâmetro (mm)"
-              value={diametro}
-              onChange={(e) => setDiametro(e.target.value)}
+              value={e.diametro}
+              onChange={(ev) => mudar({ diametro: ev.target.value })}
               className="w-full rounded-md border border-linha bg-fundo text-texto px-3 py-2"
             />
-            {tipo === "part-solido" && (
+            {e.tipo === "part-solido" && (
               <input
                 placeholder="Componente sólido (mm)"
-                value={solidoComp}
-                onChange={(e) => setSolidoComp(e.target.value)}
+                value={e.solido}
+                onChange={(ev) => mudar({ solido: ev.target.value })}
                 className="w-full rounded-md border border-linha bg-fundo text-texto px-3 py-2"
               />
             )}
@@ -105,11 +56,11 @@ export default function LungRadsPage() {
           <div className="space-y-2">
             <p className="font-semibold text-texto">Comportamento</p>
             <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={novo} onChange={(e) => setNovo(e.target.checked)} />
+              <input type="checkbox" checked={e.novo} onChange={(ev) => mudar({ novo: ev.target.checked })} />
               Nódulo novo
             </label>
             <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={cresceu} onChange={(e) => setCresceu(e.target.checked)} />
+              <input type="checkbox" checked={e.cresceu} onChange={(ev) => mudar({ cresceu: ev.target.checked })} />
               Cresceu ≥ 1,5 mm
             </label>
           </div>
@@ -126,41 +77,7 @@ export default function LungRadsPage() {
         </div>
       </section>
 
-      <section className="rounded-lg border border-linha bg-painel p-4 space-y-3">
-        <div className="flex flex-wrap items-center gap-3 text-sm text-texto">
-          <span className="px-3 py-1 rounded-md border border-linha">{categoria.cat}</span>
-          <span className="px-3 py-1 rounded-md border border-linha">{categoria.detalhe}</span>
-          <span className="px-3 py-1 rounded-md border border-linha">Conduta: {categoria.conduta}</span>
-        </div>
-        <div className="space-y-1">
-          <p className="text-xs text-suave">Pré-laudo</p>
-          <textarea
-            value={resumo}
-            readOnly
-            className="w-full min-h-[120px] rounded-md border border-linha bg-fundo text-texto px-3 py-2 text-sm"
-          />
-        </div>
-        <div className="flex gap-2">
-          <button
-            onClick={() => void navigator.clipboard.writeText(resumo)}
-            className="px-4 py-2 rounded-md bg-marca text-fundo text-sm hover:bg-marca/85"
-          >
-            Copiar
-          </button>
-          <button
-            onClick={() => {
-              setTipo("solido")
-              setDiametro("")
-              setSolidoComp("")
-              setNovo(false)
-              setCresceu(false)
-            }}
-            className="px-4 py-2 rounded-md border border-linha text-texto text-sm"
-          >
-            Limpar
-          </button>
-        </div>
-      </section>
+      <ResultadoCalculo resultado={lungRads(e)} onLimpar={() => setE(VAZIO)} referencia="lungRads" />
     </div>
   )
 }

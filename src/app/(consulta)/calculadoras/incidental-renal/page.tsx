@@ -1,54 +1,20 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useState } from "react"
+import { massaRenal, type EntradaMassaRenal } from "@/calculos/massa-renal"
+import ResultadoCalculo from "@/components/resultado-calculo"
 
-type Tipo = "cisto" | "solido" | "indeterminado"
+const VAZIO: EntradaMassaRenal = {
+  tipo: "",
+  realce: "",
+  tamanho: "",
+  trombose: false,
+  metastatico: false,
+}
 
 export default function IncidentalRenalPage() {
-  const [tipo, setTipo] = useState<Tipo>("indeterminado")
-  const [tamanho, setTamanho] = useState<string>("")
-  const [realce, setRealce] = useState<boolean>(false)
-  const [trombose, setTrombose] = useState<boolean>(false)
-  const [metastatico, setMetastatico] = useState<boolean>(false)
-
-  const sizeCm = useMemo(() => Number(tamanho.replace(",", ".")), [tamanho])
-
-  const plano = useMemo(() => {
-    const s = Number.isFinite(sizeCm) ? sizeCm : NaN
-
-    if (metastatico) return { cat: "Contexto oncológico", conduta: "Seguimento/estadiamento conforme oncologia (não segue ACR incidental puro)." }
-    if (trombose) return { cat: "Achado suspeito", conduta: "Encaminhar urologia/oncologia; estadiar." }
-
-    if (tipo === "cisto" && !realce) {
-      return { cat: "Cisto simples", conduta: "Sem seguimento." }
-    }
-
-    if (tipo === "solido" || realce) {
-      if (Number.isNaN(s)) return { cat: "Preencha tamanho", conduta: "Informe o maior diâmetro (cm)." }
-      if (s < 1) return { cat: "Sólido <1 cm", conduta: "TC/RM em 6–12 meses para crescimento." }
-      if (s >= 1 && s <= 2) return { cat: "Sólido 1–2 cm", conduta: "RM/TC multiphase; considerar seguimento vs. biópsia." }
-      if (s > 2 && s <= 4) return { cat: "Sólido 2–4 cm", conduta: "Avaliação urologia; ressecção parcial vs. biópsia." }
-      return { cat: "Sólido >4 cm", conduta: "Alta suspeição: urologia oncológica, ressecção/estadiamento." }
-    }
-
-    if (tipo === "cisto" && realce) {
-      if (Number.isNaN(s)) return { cat: "Cisto complexo", conduta: "Classificar Bosniak; considerar TC/RM contrastada." }
-      if (s <= 2) return { cat: "Cisto complexo pequeno", conduta: "Bosniak conforme imagem; possivelmente seguimento." }
-      return { cat: "Cisto complexo", conduta: "Classificar Bosniak; urologia se III/IV." }
-    }
-
-    return { cat: "Indeterminado", conduta: "Fazer TC/RM com contraste (fase corticomedular/nefrográfica) para caracterizar." }
-  }, [tipo, sizeCm, realce, trombose, metastatico])
-
-  const resumo = useMemo(() => {
-    const tamTxt = Number.isFinite(sizeCm) ? `${sizeCm.toFixed(1)} cm` : "tamanho não informado"
-    const realceTxt = realce ? "com realce" : "sem realce definido"
-    const flags = []
-    if (trombose) flags.push("trombo/veia dilatada")
-    if (metastatico) flags.push("paciente oncológico")
-    const flagTxt = flags.length ? ` (${flags.join(", ")})` : ""
-    return `Massa renal incidental ${tamTxt}, ${tipo}, ${realceTxt}${flagTxt}. Categoria: ${plano.cat}. Conduta: ${plano.conduta}`
-  }, [sizeCm, tipo, realce, trombose, metastatico, plano])
+  const [e, setE] = useState(VAZIO)
+  const mudar = (parte: Partial<EntradaMassaRenal>) => setE((atual) => ({ ...atual, ...parte }))
 
   return (
     <div className="space-y-6 max-w-4xl text-texto">
@@ -62,34 +28,41 @@ export default function IncidentalRenalPage() {
           <div className="space-y-1">
             <p className="font-semibold text-texto">Tipo e realce</p>
             <select
-              value={tipo}
-              onChange={(e) => setTipo(e.target.value as Tipo)}
+              value={e.tipo}
+              onChange={(ev) => mudar({ tipo: ev.target.value as EntradaMassaRenal["tipo"] })}
               className="w-full rounded-md border border-linha bg-fundo text-texto px-3 py-2"
             >
+              <option value="">Tipo da lesão…</option>
               <option value="indeterminado">Indeterminado</option>
               <option value="cisto">Cisto</option>
               <option value="solido">Sólido</option>
             </select>
-            <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={realce} onChange={(e) => setRealce(e.target.checked)} />
-              Realce perceptível
-            </label>
+            <select
+              aria-label="Realce"
+              value={e.realce}
+              onChange={(ev) => mudar({ realce: ev.target.value as EntradaMassaRenal["realce"] })}
+              className="w-full rounded-md border border-linha bg-fundo text-texto px-3 py-2"
+            >
+              <option value="">Realce…</option>
+              <option value="sim">Com realce perceptível</option>
+              <option value="nao">Sem realce</option>
+            </select>
           </div>
 
           <div className="space-y-1">
             <p className="font-semibold text-texto">Tamanho / bandeiras</p>
             <input
               placeholder="Maior diâmetro (cm)"
-              value={tamanho}
-              onChange={(e) => setTamanho(e.target.value)}
+              value={e.tamanho}
+              onChange={(ev) => mudar({ tamanho: ev.target.value })}
               className="w-full rounded-md border border-linha bg-fundo text-texto px-3 py-2"
             />
             <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={trombose} onChange={(e) => setTrombose(e.target.checked)} />
+              <input type="checkbox" checked={e.trombose} onChange={(ev) => mudar({ trombose: ev.target.checked })} />
               Trombo em veia renal/VCI
             </label>
             <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={metastatico} onChange={(e) => setMetastatico(e.target.checked)} />
+              <input type="checkbox" checked={e.metastatico} onChange={(ev) => mudar({ metastatico: ev.target.checked })} />
               Paciente oncológico (metástase possível)
             </label>
           </div>
@@ -106,40 +79,7 @@ export default function IncidentalRenalPage() {
         </div>
       </section>
 
-      <section className="rounded-lg border border-linha bg-painel p-4 space-y-3">
-        <div className="flex flex-wrap items-center gap-3 text-sm text-texto">
-          <span className="px-3 py-1 rounded-md border border-linha">{plano.cat}</span>
-          <span className="px-3 py-1 rounded-md border border-linha">Conduta: {plano.conduta}</span>
-        </div>
-        <div className="space-y-1">
-          <p className="text-xs text-suave">Pré-laudo</p>
-          <textarea
-            value={resumo}
-            readOnly
-            className="w-full min-h-[120px] rounded-md border border-linha bg-fundo text-texto px-3 py-2 text-sm"
-          />
-        </div>
-        <div className="flex gap-2">
-          <button
-            onClick={() => void navigator.clipboard.writeText(resumo)}
-            className="px-4 py-2 rounded-md bg-marca text-fundo text-sm hover:bg-marca/85"
-          >
-            Copiar
-          </button>
-          <button
-            onClick={() => {
-              setTipo("indeterminado")
-              setTamanho("")
-              setRealce(false)
-              setTrombose(false)
-              setMetastatico(false)
-            }}
-            className="px-4 py-2 rounded-md border border-linha text-texto text-sm"
-          >
-            Limpar
-          </button>
-        </div>
-      </section>
+      <ResultadoCalculo resultado={massaRenal(e)} onLimpar={() => setE(VAZIO)} referencia="massaRenal" />
     </div>
   )
 }

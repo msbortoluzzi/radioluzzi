@@ -1,6 +1,8 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
+import { adrenalRm } from '@/calculos/adrenal'
+import { Referencia } from '@/components/resultado-calculo'
 
 const fmt = (n: number | null, digs = 1) => (n === null || Number.isNaN(n) ? '—' : n.toFixed(digs))
 
@@ -10,49 +12,7 @@ export default function AdrenalMriPage() {
   const [huNoContraste, setHuNoContraste] = useState('')
   const [huPortal, setHuPortal] = useState('')
 
-  const inVal = useMemo(() => Number(inPhase.replace(',', '.')), [inPhase])
-  const opVal = useMemo(() => Number(opPhase.replace(',', '.')), [opPhase])
-  const nc = useMemo(() => Number(huNoContraste.replace(',', '.')), [huNoContraste])
-  const portal = useMemo(() => Number(huPortal.replace(',', '.')), [huPortal])
-
-  const drop = useMemo(() => {
-    if (Number.isNaN(inVal) || Number.isNaN(opVal) || inVal === 0) return null
-    return ((inVal - opVal) / inVal) * 100
-  }, [inVal, opVal])
-
-  const categoria = useMemo(() => {
-    if (drop === null) return { texto: 'Informe sinais in/opposed-phase para calcular.', laudo: '' }
-    if (drop >= 20) {
-      return {
-        texto: 'Queda de sinal >20% → compatível com adenoma rico em lipídios.',
-        laudo: 'Massa adrenal com queda significativa de sinal em opposed-phase, compatível com adenoma lipídico.'
-      }
-    }
-    if (drop >= 10) {
-      return {
-        texto: 'Queda 10–20% → provável adenoma; correlacionar com HU sem contraste.',
-        laudo: 'Massa adrenal com queda moderada de sinal (10–20%); favorece adenoma, sugerir correlação com HU inicial ou CT washout.'
-      }
-    }
-    return {
-      texto: 'Queda <10% → sem gordura intracelular relevante; indeterminado.',
-      laudo: 'Massa adrenal sem queda significativa em opposed-phase, indeterminada para adenoma. Considerar CT washout ou RM adicional.'
-    }
-  }, [drop])
-
-  const resumoCt = useMemo(() => {
-    const okNc = !Number.isNaN(nc)
-    const okPortal = !Number.isNaN(portal)
-    if (!okNc && !okPortal) return ''
-    if (okNc && okPortal) {
-      if (nc <= 10) return 'HU sem contraste ≤10 favorece adenoma lipídico.'
-      return 'HU >10 sugere caracterização adicional (washout).'
-    }
-    if (okNc) {
-      return nc <= 10 ? 'HU sem contraste ≤10 favorece adenoma lipídico.' : 'HU >10 sugere caracterização adicional (washout).'
-    }
-    return ''
-  }, [nc, portal])
+  const r = adrenalRm({ emFase: inPhase, foraDeFase: opPhase, semContraste: huNoContraste })
 
   return (
     <div className="space-y-6 max-w-4xl">
@@ -84,7 +44,7 @@ export default function AdrenalMriPage() {
           </label>
         </div>
         <div className="text-sm text-texto">
-          <p>Queda de sinal: {fmt(drop)}%</p>
+          <p>Queda de sinal: {fmt(r.queda)}%</p>
           <p className="text-xs text-suave">Fórmula: (In - Opposed) / In × 100.</p>
         </div>
       </section>
@@ -109,13 +69,14 @@ export default function AdrenalMriPage() {
             />
           </label>
         </div>
-        {resumoCt && <p className="text-sm text-texto">{resumoCt}</p>}
+        {r.tc && <p className="text-sm text-texto">{r.tc}</p>}
       </section>
 
       <section className="p-4 border border-linha rounded-lg bg-painel space-y-2">
         <h2 className="text-base font-semibold text-texto">Interpretação</h2>
-        <p className="text-sm text-texto">{categoria.texto}</p>
-        <p className="text-sm text-texto">{categoria.laudo}</p>
+        <p className="text-sm text-texto">{r.texto}</p>
+        <p className="text-sm text-texto">{r.laudo}</p>
+        <Referencia id="adrenalRm" />
       </section>
     </div>
   )

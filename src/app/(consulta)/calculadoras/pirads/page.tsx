@@ -1,56 +1,21 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useState } from "react"
+import { pirads, type EntradaPirads } from "@/calculos/pirads"
+import ResultadoCalculo from "@/components/resultado-calculo"
 
-type Zona = "periferica" | "transicional"
+const VAZIO: EntradaPirads = {
+  zona: "",
+  t2: "",
+  dwi: "",
+  dce: false,
+  tamanho: "",
+  local: "",
+}
 
 export default function PiradsPage() {
-  const [zona, setZona] = useState<Zona>("periferica")
-  const [t2, setT2] = useState<number>(3)
-  const [dwi, setDwi] = useState<number>(3)
-  const [dce, setDce] = useState<boolean>(false)
-  const [tamanho, setTamanho] = useState<string>("")
-  const [local, setLocal] = useState<string>("")
-
-  const sizeMm = useMemo(() => Number(tamanho.replace(",", ".")), [tamanho])
-
-  const categoria = useMemo(() => {
-    let cat = 3
-    const s = Number.isFinite(sizeMm) ? sizeMm : NaN
-    if (zona === "periferica") {
-      if (dwi === 5) cat = 5
-      else if (dwi === 4) cat = 4
-      else if (dwi === 3) cat = dce ? 4 : 3
-      else cat = dwi
-    } else {
-      // transicional: T2 domina
-      if (t2 === 5) cat = 5
-      else if (t2 === 4) cat = 4
-      else if (t2 === 3) cat = 3
-      else cat = t2
-      if (dwi === 5) cat = 5
-      else if (dwi === 4 && cat < 4) cat = 4
-    }
-    if (!Number.isNaN(s) && s >= 15 && cat === 4) {
-      // PI-RADS considera >=1.5 cm com critérios forte como 5
-      cat = 5
-    }
-    return Math.min(Math.max(cat, 1), 5)
-  }, [zona, t2, dwi, dce, sizeMm])
-
-  const conduta =
-    categoria <= 2
-      ? "Provavelmente benigno. Seguir protocolo clínico/histórico."
-      : categoria === 3
-        ? "Indeterminado. Considerar seguimento curto ou biópsia conforme risco."
-        : "Suspeito para câncer. Considerar biópsia direcionada / fusão."
-
-  const resumo = useMemo(() => {
-    const zonaTxt = zona === "periferica" ? "zona periférica" : "zona transicional"
-    const tamTxt = Number.isFinite(sizeMm) ? `${sizeMm.toFixed(1)} mm` : "tamanho não informado"
-    const dceTxt = dce ? "DCE focal positivo" : "DCE negativo/indeterminado"
-    return `Lesão em ${zonaTxt}${local ? ` (${local})` : ""}, ${tamTxt}. T2=${t2}, DWI/ADC=${dwi}, ${dceTxt}. PI-RADS ${categoria}. ${conduta}`
-  }, [zona, local, sizeMm, t2, dwi, dce, categoria, conduta])
+  const [e, setE] = useState(VAZIO)
+  const mudar = (parte: Partial<EntradaPirads>) => setE((atual) => ({ ...atual, ...parte }))
 
   return (
     <div className="space-y-6 max-w-4xl text-texto">
@@ -64,23 +29,24 @@ export default function PiradsPage() {
           <div className="space-y-1">
             <p className="font-semibold text-texto">Localização e tamanho</p>
             <select
-              value={zona}
-              onChange={(e) => setZona(e.target.value as Zona)}
+              value={e.zona}
+              onChange={(ev) => mudar({ zona: ev.target.value as EntradaPirads["zona"] })}
               className="w-full rounded-md border border-linha bg-fundo text-texto px-3 py-2"
             >
+              <option value="">Zona…</option>
               <option value="periferica">Zona periférica (DWI domina)</option>
               <option value="transicional">Zona transicional (T2 domina)</option>
             </select>
             <input
               placeholder="Segmento/relógio (ex.: 4h PZ esquerda)"
-              value={local}
-              onChange={(e) => setLocal(e.target.value)}
+              value={e.local}
+              onChange={(ev) => mudar({ local: ev.target.value })}
               className="w-full rounded-md border border-linha bg-fundo text-texto px-3 py-2"
             />
             <input
               placeholder="Tamanho máximo (mm)"
-              value={tamanho}
-              onChange={(e) => setTamanho(e.target.value)}
+              value={e.tamanho}
+              onChange={(ev) => mudar({ tamanho: ev.target.value })}
               className="w-full rounded-md border border-linha bg-fundo text-texto px-3 py-2"
             />
           </div>
@@ -89,28 +55,36 @@ export default function PiradsPage() {
             <p className="font-semibold text-texto">Escores dominantes</p>
             <label className="flex items-center justify-between">
               <span className="text-texto">T2 (1–5)</span>
-              <input
-                type="number"
-                min={1}
-                max={5}
-                value={t2}
-                onChange={(e) => setT2(Math.min(5, Math.max(1, Number(e.target.value) || 1)))}
-                className="w-20 rounded-md border border-linha bg-fundo text-texto px-2 py-1 text-right"
-              />
+              <select
+                value={e.t2}
+                onChange={(ev) => mudar({ t2: ev.target.value })}
+                className="rounded-md border border-linha bg-fundo text-texto px-2 py-1"
+              >
+                <option value="">Escolha…</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+              </select>
             </label>
             <label className="flex items-center justify-between">
               <span className="text-texto">DWI/ADC (1–5)</span>
-              <input
-                type="number"
-                min={1}
-                max={5}
-                value={dwi}
-                onChange={(e) => setDwi(Math.min(5, Math.max(1, Number(e.target.value) || 1)))}
-                className="w-20 rounded-md border border-linha bg-fundo text-texto px-2 py-1 text-right"
-              />
+              <select
+                value={e.dwi}
+                onChange={(ev) => mudar({ dwi: ev.target.value })}
+                className="rounded-md border border-linha bg-fundo text-texto px-2 py-1"
+              >
+                <option value="">Escolha…</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+              </select>
             </label>
             <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={dce} onChange={(e) => setDce(e.target.checked)} />
+              <input type="checkbox" checked={e.dce} onChange={(ev) => mudar({ dce: ev.target.checked })} />
               DCE focal positivo
             </label>
           </div>
@@ -129,41 +103,7 @@ export default function PiradsPage() {
         </div>
       </section>
 
-      <section className="rounded-lg border border-linha bg-painel p-4 space-y-3">
-        <div className="flex flex-wrap items-center gap-3 text-sm text-texto">
-          <span className="px-3 py-1 rounded-md border border-linha">PI-RADS {categoria}</span>
-          <span className="px-3 py-1 rounded-md border border-linha">{conduta}</span>
-        </div>
-        <div className="space-y-1">
-          <p className="text-xs text-suave">Pré-laudo</p>
-          <textarea
-            value={resumo}
-            readOnly
-            className="w-full min-h-[120px] rounded-md border border-linha bg-fundo text-texto px-3 py-2 text-sm"
-          />
-        </div>
-        <div className="flex gap-2">
-          <button
-            onClick={() => void navigator.clipboard.writeText(resumo)}
-            className="px-4 py-2 rounded-md bg-marca text-fundo text-sm hover:bg-marca/85"
-          >
-            Copiar
-          </button>
-          <button
-            onClick={() => {
-              setZona("periferica")
-              setT2(3)
-              setDwi(3)
-              setDce(false)
-              setTamanho("")
-              setLocal("")
-            }}
-            className="px-4 py-2 rounded-md border border-linha text-texto text-sm"
-          >
-            Limpar
-          </button>
-        </div>
-      </section>
+      <ResultadoCalculo resultado={pirads(e)} onLimpar={() => setE(VAZIO)} referencia="pirads" />
     </div>
   )
 }

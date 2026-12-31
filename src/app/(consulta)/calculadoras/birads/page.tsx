@@ -1,48 +1,8 @@
 "use client"
 
-import React, { useMemo, useState } from "react"
-
-type BiradsCat = "0" | "2" | "3" | "4A" | "4B" | "4C" | "5" | ""
-
-type Achado = {
-  tipo: "nódulo" | "cisto"
-  mama: string
-  hora: string
-  medidas: string[]
-  distPele: string
-  distPapila: string
-  forma: string
-  orientacao: string
-  margens: string[]
-  ecogenicidade: string
-  acustica: string
-  calcificacoes: string
-  observacao: string
-  birads: BiradsCat
-  associados: { lnSus: boolean; distorcao: boolean; espDuctal: boolean }
-  axila: { cortical: boolean; hilo: boolean; arredondado: boolean }
-  correlacaoMammo: string
-}
-
-const defaultAchado = (): Achado => ({
-  tipo: "nódulo",
-  mama: "",
-  hora: "",
-  medidas: ["", "", ""],
-  distPele: "",
-  distPapila: "",
-  forma: "oval",
-  orientacao: "paralela",
-  margens: ["circunscritas"],
-  ecogenicidade: "isoecogênico",
-  acustica: "sem alterações acústicas posteriores",
-  calcificacoes: "sem calcificações",
-  observacao: "",
-  birads: "",
-  associados: { lnSus: false, distorcao: false, espDuctal: false },
-  axila: { cortical: false, hilo: false, arredondado: false },
-  correlacaoMammo: ""
-})
+import React, { useState } from "react"
+import { achadoVazio, faltamBirads, fraseBirads, sugerirBirads, type AchadoMama, type BiradsCat } from "@/calculos/birads"
+import { FaltaPreencher, Referencia } from "@/components/resultado-calculo"
 
 const margensOpcoes = ["circunscritas", "indistintas", "angular", "microlobuladas", "espiculadas", "regulares"]
 
@@ -64,91 +24,10 @@ const Chip: React.FC<{
   </button>
 )
 
-function sugerirBirads(a: Achado): BiradsCat {
-  const isCyst = a.tipo === "cisto"
-  const margens = new Set(a.margens || [])
-  const eco = (a.ecogenicidade || "").toLowerCase()
-  const calc = (a.calcificacoes || "").toLowerCase()
-  const forma = (a.forma || "").toLowerCase()
-  const orient = (a.orientacao || "").toLowerCase()
-  const acust = (a.acustica || "").toLowerCase()
-  const { lnSus, distorcao, espDuctal } = a.associados || {}
-  const lnFlags = a.axila || {}
-  const corr = (a.correlacaoMammo || "").toLowerCase()
-
-  if (isCyst && eco.includes("aneco")) return "2"
-  if (isCyst && (eco.includes("complicado") || eco.includes("espesso"))) return "2"
-  if (isCyst && eco.includes("complexo")) return "4A"
-
-  let sus = 0
-  if (forma === "irregular") sus += 1
-  if (orient === "não paralela") sus += 1
-  if (margens.has("indistintas")) sus += 1
-  if (margens.has("angular")) sus += 1
-  if (margens.has("microlobuladas")) sus += 1
-  if (margens.has("espiculadas")) sus += 2
-  if (eco.includes("hipoeco") || eco.includes("heterog") || eco.includes("complex")) sus += 1
-  if (acust.includes("atenua") || acust.includes("sombra")) sus += 1
-  if (calc.includes("micro")) sus += 1
-  if (lnSus) sus += 2
-  if (distorcao) sus += 2
-  if (espDuctal) sus += 1
-  if (lnFlags.cortical || lnFlags.hilo || lnFlags.arredondado) sus += 1
-  if (corr.includes("suspeita")) sus += 1
-
-  if (sus === 0) return "2"
-  if (sus === 1) return "3"
-  if (sus === 2) return "4A"
-  if (sus === 3) return "4B"
-  if (sus === 4) return "4C"
-  return "5"
-}
-
-function gerarFrase(a: Achado) {
-  const textoCustom = (a as any).texto
-  if (textoCustom && typeof textoCustom === "string" && textoCustom.trim()) {
-    return textoCustom.trim()
-  }
-
-  const lado = a.mama ? ` ${a.mama}` : ""
-  const hora = a.hora ? `, eixo ${a.hora}h` : ""
-  const medidas = a.medidas.filter(Boolean)
-  const medidasTxt = medidas.length ? `, medindo ${medidas.join(" x ")} cm` : ""
-  const distPele = a.distPele ? `, a ${a.distPele} cm da pele` : ""
-  const distPapila = a.distPapila ? ` e ${a.distPapila} cm da papila` : ""
-  const margensTxt = a.margens.length ? a.margens.join("/") : "regulares"
-  const axila: string[] = []
-  if (a.axila.cortical) axila.push("linfonodo com cortical espessada")
-  if (a.axila.hilo) axila.push("linfonodo sem hilo")
-  if (a.axila.arredondado) axila.push("linfonodo arredondado")
-  const associados: string[] = []
-  if (a.associados.lnSus) associados.push("linfonodo suspeito")
-  if (a.associados.distorcao) associados.push("distorção arquitetural")
-  if (a.associados.espDuctal) associados.push("ectasia/espessamento ductal")
-  const obs = a.observacao ? ` ${a.observacao}` : ""
-  const corMammo = a.correlacaoMammo ? ` Correlação mamográfica: ${a.correlacaoMammo}.` : ""
-
-  const textoBase =
-    a.tipo === "cisto"
-      ? `Cisto na mama${lado}${hora}${medidasTxt}${distPele}${distPapila}, conteúdo anecoico e margens ${margensTxt}.`
-      : `Nódulo ${a.forma} ${a.orientacao} na mama${lado}${hora}${medidasTxt}${distPele}${distPapila}, margens ${margensTxt}, ecogenicidade ${a.ecogenicidade}, efeito acústico ${a.acustica}, calcificações ${a.calcificacoes}.${obs}`
-
-  const extras = [
-    associados.length ? ` Achados associados: ${associados.join(", ")}.` : "",
-    axila.length ? ` Axila: ${axila.join(", ")}.` : "",
-    corMammo
-  ].join("")
-
-  const bi = a.birads || sugerirBirads(a)
-  const biradsTxt = bi ? ` BI-RADS ${bi}.` : ""
-
-  return `${textoBase}${extras}${biradsTxt}`
-}
-
 export default function BiradsPage() {
-  const [achados, setAchados] = useState<Achado[]>([defaultAchado()])
+  const [achados, setAchados] = useState<AchadoMama[]>([achadoVazio()])
 
-  const atualizarAchado = (i: number, patch: any) => {
+  const atualizarAchado = (i: number, patch: Partial<AchadoMama>) => {
     setAchados((prev) => {
       const next = [...prev]
       next[i] = { ...next[i], ...patch }
@@ -156,14 +35,9 @@ export default function BiradsPage() {
     })
   }
 
-  const toggleMargem = (i: number, margem: string) => {
-    setAchados((prev) => {
-      const next = [...prev]
-      const set = new Set(next[i].margens)
-      set.has(margem) ? set.delete(margem) : set.add(margem)
-      next[i].margens = Array.from(set)
-      return next
-    })
+  const alternarMargem = (i: number, margem: string) => {
+    const atuais = achados[i].margens
+    atualizarAchado(i, { margens: atuais.includes(margem) ? atuais.filter((m) => m !== margem) : [...atuais, margem] })
   }
 
   const remover = (i: number) => {
@@ -171,7 +45,7 @@ export default function BiradsPage() {
   }
 
   const copiarTudo = () => {
-    const texto = achados.map((a) => gerarFrase(a)).join("\n")
+    const texto = achados.map((a) => fraseBirads(a)).join("\n")
     void navigator.clipboard.writeText(texto)
   }
 
@@ -184,13 +58,13 @@ export default function BiradsPage() {
 
       <div className="flex gap-2 flex-wrap">
         <button
-          onClick={() => setAchados((prev) => [...prev, defaultAchado()])}
+          onClick={() => setAchados((prev) => [...prev, achadoVazio()])}
           className="px-4 py-2 rounded-md border border-linha text-texto"
         >
           + Adicionar achado
         </button>
         <button
-          onClick={() => setAchados([defaultAchado()])}
+          onClick={() => setAchados([achadoVazio()])}
           className="px-4 py-2 rounded-md border border-linha text-texto"
         >
           Limpar
@@ -199,7 +73,7 @@ export default function BiradsPage() {
 
       {achados.map((a, idx) => {
         const sugestao = sugerirBirads(a)
-        const frase = gerarFrase(a)
+        const frase = fraseBirads(a)
         return (
           <div key={idx} className="border border-linha bg-painel rounded-lg p-4 space-y-4">
             <div className="flex items-center justify-between">
@@ -215,7 +89,11 @@ export default function BiradsPage() {
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
               <select
                 value={a.tipo}
-                onChange={(e) => atualizarAchado(idx, { tipo: e.target.value as Achado["tipo"] })}
+                onChange={(e) => {
+                  const tipo = e.target.value as AchadoMama["tipo"]
+                  // "Anecoico" só existe para cisto.
+                  atualizarAchado(idx, tipo === "nódulo" && a.ecogenicidade === "anecoico" ? { tipo, ecogenicidade: "" } : { tipo })
+                }}
                 className="rounded-md border border-linha bg-fundo text-texto px-3 py-2"
               >
                 <option value="nódulo">Nódulo</option>
@@ -280,7 +158,7 @@ export default function BiradsPage() {
               <p className="text-xs text-suave">Margens</p>
               <div className="flex flex-wrap gap-2">
                 {margensOpcoes.map((m) => (
-                  <Chip key={m} active={a.margens.includes(m)} onClick={() => toggleMargem(idx, m)}>
+                  <Chip key={m} active={a.margens.includes(m)} onClick={() => alternarMargem(idx, m)}>
                     {m}
                   </Chip>
                 ))}
@@ -290,7 +168,7 @@ export default function BiradsPage() {
             <div className="space-y-2">
               <p className="text-xs text-suave">Ecogenicidade / acústica / calcificações</p>
               <div className="flex flex-wrap gap-2">
-                {["isoecogênico", "hipoecoico", "hiperecogênico", "heterogêneo", "complexo"].map((e) => (
+                {[...(a.tipo === "cisto" ? ["anecoico"] : []), "isoecogênico", "hipoecoico", "hiperecogênico", "heterogêneo", "complexo"].map((e) => (
                   <Chip key={e} active={a.ecogenicidade === e} onClick={() => atualizarAchado(idx, { ecogenicidade: e })}>
                     {e}
                   </Chip>
@@ -339,12 +217,12 @@ export default function BiradsPage() {
                 ].map((flag) => (
                   <Chip
                     key={flag.key}
-                    active={a.associados[flag.key as keyof Achado["associados"]]}
+                    active={a.associados[flag.key as keyof AchadoMama["associados"]]}
                     onClick={() =>
                       atualizarAchado(idx, {
                         associados: {
                           ...a.associados,
-                          [flag.key]: !a.associados[flag.key as keyof Achado["associados"]]
+                          [flag.key]: !a.associados[flag.key as keyof AchadoMama["associados"]]
                         }
                       })
                     }
@@ -359,12 +237,12 @@ export default function BiradsPage() {
                 ].map((flag) => (
                   <Chip
                     key={flag.key}
-                    active={a.axila[flag.key as keyof Achado["axila"]]}
+                    active={a.axila[flag.key as keyof AchadoMama["axila"]]}
                     onClick={() =>
                       atualizarAchado(idx, {
                         axila: {
                           ...a.axila,
-                          [flag.key]: !a.axila[flag.key as keyof Achado["axila"]]
+                          [flag.key]: !a.axila[flag.key as keyof AchadoMama["axila"]]
                         }
                       })
                     }
@@ -375,10 +253,12 @@ export default function BiradsPage() {
               </div>
             </div>
 
+            {!sugestao && !a.birads && <FaltaPreencher campos={faltamBirads(a)} />}
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
               <div className="space-y-1">
                 <p className="text-xs text-suave">Sugestão automática</p>
-                <div className="px-3 py-2 rounded-md border border-linha text-sm text-texto">BI-RADS {sugestao || "—"}</div>
+                <div className="px-3 py-2 rounded-md border border-linha text-sm text-texto">{sugestao ? `BI-RADS ${sugestao}` : "—"}</div>
               </div>
               <div className="space-y-1">
                 <label className="text-xs text-suave">Definir BI-RADS</label>
@@ -419,6 +299,8 @@ export default function BiradsPage() {
           </button>
         </div>
       )}
+
+      <Referencia id="birads" />
     </div>
   )
 }
