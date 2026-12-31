@@ -9,6 +9,10 @@ export default function Navbar() {
 
   const navItems = [
     { href: '/', label: 'Artigos' },
+    { href: '/formulas', label: 'Fórmulas' },
+    { href: '/calculadoras', label: 'Calculadoras' },
+    { href: '/protocolos', label: 'Protocolos' },
+    { href: '/links', label: 'Links' },
   ];
 
   return (
