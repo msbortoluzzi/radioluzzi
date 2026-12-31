@@ -2,15 +2,10 @@
 
 import { useState } from "react"
 import { lungRads, type EntradaLungRads } from "@/calculos/lung-rads"
+import { Caixa, Medida, Regras, Selecao } from "@/components/campos"
 import ResultadoCalculo from "@/components/resultado-calculo"
 
-const VAZIO: EntradaLungRads = {
-  tipo: "",
-  diametro: "",
-  solido: "",
-  novo: false,
-  cresceu: false,
-}
+const VAZIO: EntradaLungRads = { tipo: "", situacao: "", diametro: "", solido: "", suspeito: false }
 
 export default function LungRadsPage() {
   const [e, setE] = useState(VAZIO)
@@ -20,61 +15,29 @@ export default function LungRadsPage() {
     <div className="space-y-6 max-w-4xl text-texto">
       <div className="space-y-2">
         <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">Lung-RADS (LDCT)</h1>
-        <p className="text-sm text-suave">Versão simplificada (baseada em v2022) para triagem de câncer de pulmão.</p>
+        <p className="text-sm text-suave">Lung-RADS v2022, para triagem de câncer de pulmão.</p>
       </div>
 
       <section className="grid gap-3 md:grid-cols-2">
         <div className="rounded-lg border border-linha bg-painel p-4 space-y-3 text-sm">
-          <div className="space-y-2">
-            <p className="font-semibold text-texto">Tipo e tamanhos</p>
-            <select
-              value={e.tipo}
-              onChange={(ev) => mudar({ tipo: ev.target.value as EntradaLungRads["tipo"] })}
-              className="w-full rounded-md border border-linha bg-fundo text-texto px-3 py-2"
-            >
-              <option value="">Tipo do nódulo…</option>
-              <option value="solido">Sólido</option>
-              <option value="part-solido">Part-sólido</option>
-              <option value="vidro-fosco">Vidro fosco (puro)</option>
-            </select>
-            <input
-              placeholder="Maior diâmetro (mm)"
-              value={e.diametro}
-              onChange={(ev) => mudar({ diametro: ev.target.value })}
-              className="w-full rounded-md border border-linha bg-fundo text-texto px-3 py-2"
-            />
-            {e.tipo === "part-solido" && (
-              <input
-                placeholder="Componente sólido (mm)"
-                value={e.solido}
-                onChange={(ev) => mudar({ solido: ev.target.value })}
-                className="w-full rounded-md border border-linha bg-fundo text-texto px-3 py-2"
-              />
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <p className="font-semibold text-texto">Comportamento</p>
-            <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={e.novo} onChange={(ev) => mudar({ novo: ev.target.checked })} />
-              Nódulo novo
-            </label>
-            <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={e.cresceu} onChange={(ev) => mudar({ cresceu: ev.target.checked })} />
-              Cresceu ≥ 1,5 mm
-            </label>
-          </div>
+          <Selecao rotulo="Tipo do nódulo" valor={e.tipo} onMudar={(tipo) => mudar({ tipo })} opcoes={[["", "Escolha…"], ["solido", "Sólido"], ["part-solido", "Part-sólido"], ["vidro-fosco", "Vidro fosco (puro)"]]} />
+          <Selecao rotulo="Situação" valor={e.situacao} onMudar={(situacao) => mudar({ situacao })} opcoes={[["", "Escolha…"], ["basal", "Exame inicial (basal)"], ["estavel", "Estável ou menor no controle recomendado"], ["novo", "Novo"], ["cresceu", "Cresceu >1,5 mm em até 12 meses"]]} />
+          <Medida rotulo="Diâmetro médio (mm)" valor={e.diametro} onMudar={(diametro) => mudar({ diametro })} />
+          {e.tipo === "part-solido" && <Medida rotulo="Componente sólido, diâmetro médio (mm)" valor={e.solido} onMudar={(solido) => mudar({ solido })} />}
+          <Caixa rotulo="Achado suspeito extra (espiculação, linfonodomegalia, metástase, vidro fosco que dobrou em 1 ano)" marcado={e.suspeito} onMudar={(suspeito) => mudar({ suspeito })} />
         </div>
 
-        <div className="rounded-lg border border-linha bg-painel p-4 space-y-2 text-sm">
-          <p className="font-semibold text-texto">Regras resumidas</p>
-          <ul className="list-disc pl-5 text-suave text-sm space-y-1.5">
-            <li>Sólido: &lt;6 mm → 2; 6–7.9 → 3; 8–14.9 → 4A; ≥15 → 4B (novo/cresceu → subir).</li>
-            <li>Part-sólido: componente sólido &lt;4 mm → 3; 4–5.9 → 4A; ≥6 → 4B.</li>
-            <li>Vidro fosco: &lt;30 mm → 2; ≥30 mm → 3.</li>
-          </ul>
-          <p className="text-xs text-suave">Simplificado; ver Lung-RADS v2022 para cenários múltiplos/níveis de suspeição adicionais.</p>
-        </div>
+        <Regras
+          itens={[
+            "Sólido basal: <6 mm = 2; 6 a <8 = 3; 8 a <15 = 4A; ≥15 = 4B.",
+            "Sólido novo: <4 mm = 2; 4 a <6 = 3; 6 a <8 = 4A; ≥8 = 4B. Em crescimento: <8 = 4A; ≥8 = 4B.",
+            "Part-sólido basal: total <6 mm = 2; componente sólido <6 = 3; 6 a <8 = 4A; ≥8 = 4B.",
+            "Part-sólido novo com total <6 mm = 3. Componente sólido novo ou em crescimento: <4 mm = 4A; ≥4 = 4B.",
+            "Vidro fosco: <30 mm = 2; ≥30 = 3 no basal ou se novo, 2 se estável ou de crescimento lento.",
+            "Estável no controle: 3 passa a 2 e 4A passa a 3. Categoria 3 ou 4 com achado suspeito extra = 4X.",
+          ]}
+          nota="Não cobre nódulo de via aérea, cisto atípico nem achado inflamatório. Nódulo sólido ou part-sólido de crescimento lento pode ser 4B."
+        />
       </section>
 
       <ResultadoCalculo resultado={lungRads(e)} onLimpar={() => setE(VAZIO)} referencia="lungRads" />

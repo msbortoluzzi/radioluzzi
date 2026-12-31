@@ -17,7 +17,7 @@ export function adrenalTc(e: EntradaAdrenalTc) {
   let inicial = "Informe a atenuação sem contraste."
   let adenomaLipidico = false
   if (hu0 !== null) {
-    if (hu0 >= 20) inicial = "≥20 UH sugere não lipídico. Fazer washout CT e/ou RM CSI."
+    if (hu0 > 20) inicial = ">20 UH sugere não lipídico. Fazer washout CT e/ou RM CSI."
     else if (hu0 > 10) inicial = "11–20 UH é indeterminado. Recomendar CT washout (ou RM CSI)."
     else if (e.homogeneo === "sim") {
       adenomaLipidico = true
@@ -25,9 +25,14 @@ export function adrenalTc(e: EntradaAdrenalTc) {
     } else if (e.homogeneo === "nao") inicial = "≤10 UH, mas heterogêneo: o critério de adenoma rico em lipídios exige lesão homogênea."
     else inicial = "Informe se a lesão é homogênea."
   }
-  const avisoTamanho = cm !== null && cm >= 4
-    ? "Lesões ≥4 cm têm maior risco de malignidade/atividade → correlacionar com contexto clínico/diretrizes."
-    : ""
+  // ESE/ENSAT 2023: homogênea e ≤10 UH dispensa novos exames em qualquer tamanho.
+  // Homogênea com 11–20 UH e ≥4 cm fica entre os grupos: a diretriz pede conduta individualizada (R.2.6).
+  const intermediaria = e.homogeneo === "sim" && hu0 !== null && hu0 > 10 && hu0 <= 20
+  const avisoTamanho = cm === null || cm < 4 || adenomaLipidico
+    ? ""
+    : intermediaria
+      ? "Homogênea com 11–20 UH e ≥4 cm: conduta individualizada em equipe multidisciplinar; em geral, complementar a imagem já."
+      : "Lesão ≥4 cm, se heterogênea ou >20 UH, tem risco relevante de malignidade → discutir em equipe multidisciplinar."
 
   let apw: number | null = null
   let rpw: number | null = null
@@ -41,8 +46,8 @@ export function adrenalTc(e: EntradaAdrenalTc) {
     if (hu0 !== null) apw = ((pico - tardio) / (pico - hu0)) * 100
     rpw = ((pico - tardio) / pico) * 100
     if ((apw !== null && apw >= 60) || rpw >= 40) {
-      interpretacao = "Washout elevado (APW ≥60% ou RPW ≥40%) → compatível com adenoma pobre em lipídios."
-      laudo = "Lesão adrenal compatível com adenoma (washout alto). Sugere-se seguimento apenas se clinicamente indicado."
+      interpretacao = "Washout elevado (APW ≥60% ou RPW ≥40%) → sugere adenoma pobre em lipídios. A evidência desses cortes é muito baixa (ESE/ENSAT 2023)."
+      laudo = "Lesão adrenal com washout alto, o que sugere adenoma pobre em lipídios. Correlacionar com o contexto clínico."
     } else {
       interpretacao = "Washout baixo/indeterminado. Considerar RM CSI, evolução e correlação clínica."
       laudo = "Lesão adrenal indeterminada ao método. Recomenda-se investigação adicional ou seguimento conforme diretriz."
@@ -67,15 +72,12 @@ export function adrenalRm(e: EntradaAdrenalRm) {
   let texto = "Informe sinais in/opposed-phase para calcular."
   let laudo = ""
   if (queda !== null) {
-    if (queda >= 20) {
-      texto = "Queda de sinal >20% → compatível com adenoma rico em lipídios."
-      laudo = "Massa adrenal com queda significativa de sinal em opposed-phase, compatível com adenoma lipídico."
-    } else if (queda >= 10) {
-      texto = "Queda 10–20% → provável adenoma; correlacionar com HU sem contraste."
-      laudo = "Massa adrenal com queda moderada de sinal (10–20%); favorece adenoma, sugerir correlação com HU inicial ou CT washout."
+    if (queda > 16.5) {
+      texto = "Queda de sinal >16,5% → favorece adenoma rico em lipídios."
+      laudo = "Lesão adrenal com queda significativa de sinal fora de fase, favorecendo adenoma rico em lipídios."
     } else {
-      texto = "Queda <10% → sem gordura intracelular relevante; indeterminado."
-      laudo = "Massa adrenal sem queda significativa em opposed-phase, indeterminada para adenoma. Considerar CT washout ou RM adicional."
+      texto = "Queda ≤16,5% → sem gordura intracelular relevante; indeterminada."
+      laudo = "Lesão adrenal sem queda significativa de sinal fora de fase, indeterminada para adenoma. Considerar TC sem contraste ou outra caracterização."
     }
   }
   return { queda, tc, texto, laudo }

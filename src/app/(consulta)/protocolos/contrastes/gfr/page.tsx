@@ -1,7 +1,7 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { egfr, type Sexo } from '@/calculos/medidas'
+import { useState } from 'react'
+import { egfr, riscoContraste, type Sexo } from '@/calculos/medidas'
 import { Referencia } from '@/components/resultado-calculo'
 
 export default function GfrContrastePage() {
@@ -11,12 +11,7 @@ export default function GfrContrastePage() {
 
   const taxa = egfr(creatinina, idade, sexo)
 
-  const risco = useMemo(() => {
-    if (taxa === null) return { nivel: 'Informe dados', plano: 'Preencha creatinina, idade e sexo.' }
-    if (taxa >= 60) return { nivel: 'Baixo', plano: 'Risco baixo para nefropatia por contraste. Proceder conforme rotina.' }
-    if (taxa >= 30) return { nivel: 'Moderado', plano: 'Avaliar hidratação, limitar dose; considerar profilaxia conforme protocolo local.' }
-    return { nivel: 'Alto', plano: 'Evitar contraste iodado se possível; discutir benefícios/risco, hidratação e alternativa de imagem.' }
-  }, [taxa])
+  const risco = taxa === null ? { nivel: 'Informe dados', plano: 'Preencha creatinina, idade e sexo.' } : riscoContraste(taxa)
 
   return (
     <div className="space-y-6 max-w-4xl text-texto">
@@ -69,7 +64,7 @@ export default function GfrContrastePage() {
         <p className="font-semibold text-texto">Risco para contraste iodado</p>
         <p className="text-sm text-texto">{risco.nivel}</p>
         <p className="text-sm text-texto">{risco.plano}</p>
-        <p className="text-xs text-suave">Seguir protocolo institucional de profilaxia/hidratação e considerar contraste iso/baixa osmolaridade.</p>
+        <p className="text-xs text-suave">Vale para função renal estável; lesão renal aguda conta como risco aumentado. Seguir protocolo institucional de profilaxia/hidratação e considerar contraste iso/baixa osmolaridade.</p>
         <Referencia id="contraste" />
       </section>
     </div>

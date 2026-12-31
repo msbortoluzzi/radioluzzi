@@ -1,49 +1,60 @@
-import { completo, incompleto, listar, numero, positivo, type Resultado } from "./base.ts"
+import { completo, incompleto, positivo, type Resultado } from "./base.ts"
+
+export const TIPOS_RM = {
+  fisiologico: "Pré-menopausa: folículo, cisto hemorrágico ou corpo lúteo ≤3 cm",
+  uni_sem_realce: "Cisto unilocular sem realce da parede (qualquer conteúdo)",
+  uni_simples: "Cisto unilocular simples ou endometrioma, parede lisa com realce",
+  uni_outro: "Cisto unilocular proteináceo, hemorrágico ou mucinoso, parede lisa com realce",
+  multilocular: "Cisto multilocular sem gordura, septos e parede lisos com realce",
+  lipidio: "Lesão com gordura, sem tecido sólido com realce",
+  lipidio_solido: "Lesão com gordura e grande volume de tecido sólido com realce",
+  tuba_simples: "Tuba dilatada, líquido simples, parede fina e lisa",
+  tuba_outra: "Tuba dilatada, líquido não simples ou parede espessa e lisa",
+  paraovariano: "Cisto paraovariano, parede fina e lisa",
+  escuro: "Tecido sólido escuro em T2 e DWI",
+  solido: "Tecido sólido com realce (papila, nódulo mural, septo ou parede irregular)",
+}
 
 export type EntradaOradsMri = {
-  morf: "" | "cisto_simples" | "hemorragico" | "endometrioma" | "solido_enh" | "mural"
-  restricao: boolean
-  tic: string
+  tipo: "" | keyof typeof TIPOS_RM
+  curva: "" | "baixo" | "intermediario" | "alto" | "sem_menor" | "sem_maior"
   tamanho: string
-  papilas: string
-  muralEnh: boolean
+  peritonio: boolean
 }
 
-const NOMES = {
-  cisto_simples: "cisto simples",
-  hemorragico: "cisto hemorrágico",
-  endometrioma: "endometrioma",
-  solido_enh: "lesão sólida com realce",
-  mural: "cisto com realce mural",
+const ESCORE: Record<Exclude<EntradaOradsMri["tipo"], "" | "solido">, number> = {
+  fisiologico: 1, uni_sem_realce: 2, uni_simples: 2, uni_outro: 3, multilocular: 3, lipidio: 2,
+  lipidio_solido: 4, tuba_simples: 2, tuba_outra: 3, paraovariano: 2, escuro: 2,
 }
+const CURVA = { baixo: 3, intermediario: 4, alto: 5, sem_menor: 4, sem_maior: 5 }
+const CURVA_TXT = {
+  baixo: "curva de baixo risco",
+  intermediario: "curva de risco intermediário",
+  alto: "curva de alto risco",
+  sem_menor: "sem DCE, realce menor ou igual ao do miométrio em 30–40 s",
+  sem_maior: "sem DCE, realce maior que o do miométrio em 30–40 s",
+}
+const RISCO = [
+  ["", ""],
+  ["Fisiológico.", "Sem seguimento."],
+  ["Quase certamente benigna (<0,5%).", "Seguimento de rotina."],
+  ["Baixo risco (~5%).", "Seguimento ou avaliação ginecológica."],
+  ["Risco intermediário (~50%).", "Avaliação especializada; considerar cirurgia."],
+  ["Alto risco (~90%).", "Encaminhar à oncologia ginecológica."],
+]
 
 export function oradsMri(e: EntradaOradsMri): Resultado {
-  if (!e.morf) return incompleto(["morfologia / realce"])
+  if (!e.tipo) return incompleto(["tipo de lesão"])
   const s = positivo(e.tamanho)
-  const tamTxt = s === null ? "" : `, ${s.toFixed(1)} cm`
-  const fechar = (cat: string, detalhe: string, conduta: string, achados = "") =>
-    completo([cat, detalhe, `Conduta: ${conduta}`], `Massa anexial: ${NOMES[e.morf as keyof typeof NOMES]}${tamTxt}${achados}. ${cat}. ${detalhe} Conduta: ${conduta}`)
-
-  // Benignos clássicos: a categoria não usa curva nem papilas.
-  if (e.morf === "cisto_simples") return fechar("O-RADS MRI 2", "Cisto simples sem realce.", "Seguimento de rotina.")
-  if (e.morf === "hemorragico") return fechar("O-RADS MRI 2", "Cisto hemorrágico típico (T1 alto, sem realce sólido).", "Seguimento de rotina.")
-  if (e.morf === "endometrioma") return fechar("O-RADS MRI 3", "Endometrioma típico (T1 alto, T2 shading).", "Seguimento ou avaliação ginecológica.")
-
-  const papilas = numero(e.papilas)
-  const semPapilas = papilas === null || papilas < 0
-  if (!e.tic || semPapilas) return incompleto(listar([[!e.tic, "curva TIC"], [semPapilas, "número de papilas (0 se não houver)"]]))
-
+  const curva = e.tipo === "solido" ? e.curva : ""
+  if (e.tipo === "solido" && !curva && !e.peritonio) return incompleto(["curva de realce"])
+  const cat = e.peritonio ? 5 : e.tipo === "solido" ? CURVA[curva as keyof typeof CURVA] : ESCORE[e.tipo]
+  const [risco, conduta] = RISCO[cat]
   const achados = [
-    "",
-    papilas > 0 ? `${papilas} papila(s)` : "sem papilas",
-    e.restricao ? "restrição à difusão" : "sem restrição marcada",
-    e.muralEnh || e.morf === "mural" ? "realce mural focal" : "sem realce mural",
-    `TIC tipo ${e.tic}`,
-  ].join(", ")
-  const alto =
-    (e.restricao && (e.tic === "3" || papilas >= 3 || e.muralEnh)) ||
-    (e.morf === "solido_enh" && (e.tic === "3" || e.restricao))
-  return alto
-    ? fechar("O-RADS MRI 5", "Sólido realçando + restrição/TIC3/papilas numerosas.", "Encaminhar gineco oncológica / cirurgia.", achados)
-    : fechar("O-RADS MRI 4", "Realce sólido/mural ou restrição/TIC3 sem critérios francos de alto risco.", "Avaliação especializada; considerar cirurgia.", achados)
+    TIPOS_RM[e.tipo],
+    s === null ? "" : `${s.toFixed(1)} cm`,
+    curva ? CURVA_TXT[curva] : "",
+    e.peritonio ? "com nodularidade ou espessamento irregular peritoneal, mesentérico ou omental" : "",
+  ].filter(Boolean).join(", ")
+  return completo([`O-RADS MRI ${cat}`, risco, `Conduta: ${conduta}`], `${achados}. O-RADS MRI ${cat}. ${risco} Conduta: ${conduta}`)
 }

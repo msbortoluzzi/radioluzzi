@@ -253,12 +253,14 @@ export default function BiradsPage() {
               </div>
             </div>
 
-            {!sugestao && !a.birads && <FaltaPreencher campos={faltamBirads(a)} />}
+            {!sugestao && !a.birads && faltamBirads(a).length > 0 && <FaltaPreencher campos={faltamBirads(a)} />}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
               <div className="space-y-1">
                 <p className="text-xs text-suave">Sugestão automática</p>
                 <div className="px-3 py-2 rounded-md border border-linha text-sm text-texto">{sugestao ? `BI-RADS ${sugestao}` : "—"}</div>
+                {sugestao === "4" && <p className="text-xs text-suave">Há achado suspeito. Defina A, B, C ou 5 ao lado.</p>}
+                {!sugestao && !faltamBirads(a).length && <p className="text-xs text-suave">Fora do padrão típico: defina a categoria ao lado.</p>}
               </div>
               <div className="space-y-1">
                 <label className="text-xs text-suave">Definir BI-RADS</label>
@@ -267,7 +269,7 @@ export default function BiradsPage() {
                   onChange={(e) => atualizarAchado(idx, { birads: e.target.value as BiradsCat })}
                   className="rounded-md border border-linha bg-fundo text-texto px-3 py-2 text-sm"
                 >
-                  {["", "0", "2", "3", "4A", "4B", "4C", "5"].map((c) => (
+                  {["", "0", "2", "3", "4", "4A", "4B", "4C", "5"].map((c) => (
                     <option key={c} value={c}>
                       {c === "" ? "Usar sugestão" : `BI-RADS ${c}`}
                     </option>
@@ -300,6 +302,10 @@ export default function BiradsPage() {
         </div>
       )}
 
+      <div className="text-xs text-suave space-y-1">
+        <p>Sugestão para ultrassom: 2 = cisto simples; 3 = nódulo oval, paralelo, circunscrito, iso ou hipoecoico; 4 = qualquer achado suspeito.</p>
+        <p>Não há soma de pontos. A subdivisão do 4 e a categoria 5 são do radiologista.</p>
+      </div>
       <Referencia id="birads" />
     </div>
   )

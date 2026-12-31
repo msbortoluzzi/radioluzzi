@@ -1,50 +1,51 @@
-import { completo, incompleto, positivo, type Resultado } from "./base.ts"
+import { completo, incompleto, listar, positivo, type Resultado } from "./base.ts"
 
 export type EntradaBosniak = {
+  conteudo: "" | "simples" | "denso" | "heterogeneo_t1"
+  septos: "" | "0" | "1-3" | "4+"
+  espessura: "" | "2" | "3" | "4"
   realce: "" | "sim" | "nao"
-  septo: boolean
-  numeroSeptos: string
-  espesso: boolean
+  irregular: boolean
   nodulo: boolean
-  calcGrossa: boolean
+  calcificacao: boolean
   tamanho: string
 }
 
+/** Bosniak 2019. O tamanho entra só na descrição, nunca na classe. */
 export function bosniak(e: EntradaBosniak): Resultado {
-  if (!e.realce) return incompleto(["realce"])
-  const { septo, nodulo, calcGrossa } = e
-  const n = positivo(e.numeroSeptos)
-  if (septo && n === null) return incompleto(["número de septos"])
-  // "Espessos" só vale com septos marcados (o campo some da tela sem eles).
-  const espesso = septo && e.espesso
+  const faltam = listar([
+    [!e.conteudo, "conteúdo"],
+    [!e.septos, "número de septos"],
+    [!e.espessura, "espessura da parede ou dos septos"],
+    [!e.realce, "realce da parede ou dos septos"],
+  ])
+  if (faltam.length) return incompleto(faltam)
   const s = positivo(e.tamanho)
+  const alterado = e.nodulo || e.irregular || e.espessura !== "2" || e.septos === "4+"
 
   let r: [string, string, string]
-  if (e.realce === "nao" && !septo && !nodulo && !calcGrossa) {
-    if (s === null) return incompleto(["maior diâmetro (cm)"])
-    r = s <= 3
-      ? ["I", "Cisto simples fino, sem realce.", "Sem seguimento."]
-      : ["II", "Cisto minimamente complexo sem realce.", "Sem seguimento."]
-  } else if (nodulo) {
-    r = ["IV", "Nódulo/parênquima realçado na parede ou septo.", "Alta suspeição → considerar ressecção/avaliação urológica."]
-  } else if (espesso) {
-    r = ["III", "Parede/septo espessos com realce.", "Avaliação cirúrgica ou vigilância especializada."]
-  } else if (septo && n! <= 3 && !calcGrossa) {
-    r = ["II", "Poucos septos finos com realce discreto.", "Sem seguimento."]
-  } else if (calcGrossa && !septo) {
-    r = ["II", "Calcificação grosseira sem partes moles realçadas.", "Sem seguimento."]
-  } else if (septo && !calcGrossa) {
-    r = ["IIF", "Vários septos finos com realce discreto, sem nódulo/espessamento.", "TC/RM em 6–12m, depois anual até 5 anos."]
+  if (alterado && e.realce === "nao") {
+    r = ["indeterminado", "As classes IIF, III e IV exigem realce da parede, do septo ou do nódulo.", "Confirmar o realce (subtração na RM) antes de classificar."]
+  } else if (e.nodulo) {
+    r = ["IV", "Nódulo com realce.", "Avaliação urológica; cerca de 90% são malignos."]
+  } else if (e.espessura === "4" || e.irregular) {
+    r = ["III", "Parede ou septo com realce, espesso (≥4 mm) ou irregular.", "Avaliação urológica; probabilidade intermediária de malignidade."]
+  } else if (e.espessura === "3" || e.septos === "4+" || e.conteudo === "heterogeneo_t1") {
+    r = ["IIF", e.espessura === "3" ? "Parede ou septo liso com realce, minimamente espessado (3 mm)." : e.septos === "4+" ? "Quatro ou mais septos finos com realce." : "Conteúdo heterogêneo com hipersinal em T1 com saturação de gordura.", "Imagem em 6 e 12 meses, depois anual até completar 5 anos."]
+  } else if (e.septos !== "0" || e.calcificacao || e.conteudo === "denso") {
+    r = ["II", "Septos finos, calcificação ou conteúdo denso homogêneo, sem espessamento.", "Sem seguimento."]
   } else {
-    r = ["Indeterminado", "Combinação não clássica.", "Revisar imagens e critérios completos Bosniak v2019."]
+    r = ["I", "Cisto simples, parede fina e lisa.", "Sem seguimento."]
   }
 
   const [cat, detalhe, conduta] = r
   const achados = [
-    `Cisto renal${s === null ? "" : ` ${s.toFixed(1)} cm`}`,
-    septo ? `${n} septo(s) (${espesso ? "espessados" : "finos"})` : "sem septos",
-    nodulo ? "nódulo presente" : "sem nódulo",
-    calcGrossa ? "calcificação grosseira" : "sem calcificação grosseira",
-  ].join(", ")
+    `Cisto renal${s === null ? "" : ` de ${s.toFixed(1)} cm`}`,
+    { simples: "líquido simples homogêneo", denso: "conteúdo homogêneo denso, sem realce", heterogeneo_t1: "conteúdo heterogêneo com hipersinal em T1" }[e.conteudo as "simples"],
+    e.septos === "0" ? "sem septos" : e.septos === "4+" ? "4 ou mais septos" : "1 a 3 septos",
+    `parede ou septos ${{ "2": "finos (≤2 mm)", "3": "de 3 mm", "4": "de 4 mm ou mais" }[e.espessura as "2"]}${e.irregular ? ", irregulares" : ""}, ${e.realce === "sim" ? "com" : "sem"} realce`,
+    e.nodulo ? "com nódulo" : "",
+    e.calcificacao ? "com calcificação" : "",
+  ].filter(Boolean).join(", ")
   return completo([`Bosniak ${cat}`, detalhe, `Conduta: ${conduta}`], `${achados}. Bosniak ${cat}. ${detalhe} Conduta: ${conduta}`)
 }

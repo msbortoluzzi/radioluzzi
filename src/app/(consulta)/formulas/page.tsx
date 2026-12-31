@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { recist } from "@/calculos/medidas";
+import { Referencia } from "@/components/resultado-calculo";
 
 type Operator = "+" | "-" | "*" | "/";
 
@@ -207,29 +209,16 @@ export default function Page() {
 
   // RECIST 1.1
   const [recistBase, setRecistBase] = useState("");
+  const [recistMenor, setRecistMenor] = useState("");
   const [recistAtual, setRecistAtual] = useState("");
 
-  const calcRECIST = () => {
-    const base = parseNum(recistBase);
-    const atual = parseNum(recistAtual);
-    if (!isNaN(base) && !isNaN(atual) && base > 0) {
-      const variacao = ((atual - base) / base) * 100;
-      return variacao;
-    }
-    return undefined;
-  };
+  const resRecist = recist(recistBase, recistMenor, recistAtual);
 
   const fraseRECIST = () => {
-    const variacao = calcRECIST();
-    if (variacao !== undefined) {
-      const sinal = variacao > 0 ? "+" : "";
-      let interpretacao = "";
-      if (variacao >= 20) interpretacao = "Progressão (>=20%)";
-      else if (variacao <= -30) interpretacao = "Resposta parcial (<=-30%)";
-      else interpretacao = "Doença estável";
-      return `Variação: ${sinal}${variacao.toFixed(1)}% (${interpretacao})`;
-    }
-    return "";
+    if (!resRecist) return "";
+    const pct = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(1)}%`;
+    const nadir = resRecist.variacaoNadir === null ? "" : `, ${pct(resRecist.variacaoNadir)} sobre a menor soma`;
+    return `Variação: ${pct(resRecist.variacaoBasal)} sobre o basal${nadir}. ${resRecist.resposta}.`;
   };
 
   // ICT
@@ -419,17 +408,23 @@ export default function Page() {
 
           <div id="recist" className="border border-linha bg-painel p-4 rounded">
             <h3 className="font-semibold mb-2 text-texto">RECIST 1.1 - Variação tumoral</h3>
-            <p className="text-xs text-suave mb-2">Soma dos diâmetros das lesões-alvo</p>
-            <div className="flex gap-2 mb-2">
+            <p className="text-xs text-suave mb-2">Soma dos diâmetros das lesões-alvo, em cm. No primeiro controle, a menor soma é a própria basal.</p>
+            <div className="grid gap-2 mb-2 sm:grid-cols-3">
               <input
-                className="border border-linha bg-fundo text-texto p-2 rounded flex-1"
-                placeholder="Medida basal (cm)"
+                className="border border-linha bg-fundo text-texto p-2 rounded"
+                placeholder="Soma basal (cm)"
                 value={recistBase}
                 onChange={(e) => setRecistBase(e.target.value)}
               />
               <input
-                className="border border-linha bg-fundo text-texto p-2 rounded flex-1"
-                placeholder="Medida atual (cm)"
+                className="border border-linha bg-fundo text-texto p-2 rounded"
+                placeholder="Menor soma anterior (cm)"
+                value={recistMenor}
+                onChange={(e) => setRecistMenor(e.target.value)}
+              />
+              <input
+                className="border border-linha bg-fundo text-texto p-2 rounded"
+                placeholder="Soma atual (cm)"
                 value={recistAtual}
                 onChange={(e) => setRecistAtual(e.target.value)}
               />
@@ -442,6 +437,7 @@ export default function Page() {
                 </button>
               </div>
             )}
+            <div className="mt-2"><Referencia id="recist" /></div>
           </div>
 
           <div id="ict" className="border border-linha bg-painel p-4 rounded">

@@ -1,86 +1,51 @@
 "use client"
 
 import { useState } from "react"
-import { pancreas } from "@/calculos/pancreas"
+import { pancreas, type EntradaPancreas } from "@/calculos/pancreas"
+import { Caixa, Medida, Regras, Selecao } from "@/components/campos"
 import ResultadoCalculo from "@/components/resultado-calculo"
 
-type Worrisome = {
-  mainDuct: boolean
-  muralNodule: boolean
-  solid: boolean
-  jaundice: boolean
-}
-
-const SEM_ALARME: Worrisome = { mainDuct: false, muralNodule: false, solid: false, jaundice: false }
+const VAZIO: EntradaPancreas = { idade: "", diametro: "", ducto: "", multiplas: false, ductoDilatado: false, parede: false, noduloMural: false, solido: false, ictericia: false }
 
 export default function IncidentalPancreasPage() {
-  const [diametro, setDiametro] = useState<string>("")
-  const [multiplas, setMultiplas] = useState<boolean>(false)
-  const [w, setW] = useState<Worrisome>(SEM_ALARME)
-
-  const resultado = pancreas({ diametro, multiplas, alarme: Object.values(w).some(Boolean) })
-  const limpar = () => {
-    setDiametro("")
-    setMultiplas(false)
-    setW(SEM_ALARME)
-  }
+  const [e, setE] = useState(VAZIO)
+  const mudar = (parte: Partial<EntradaPancreas>) => setE((atual) => ({ ...atual, ...parte }))
 
   return (
     <div className="space-y-6 max-w-4xl text-texto">
       <div className="space-y-2">
-        <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">Cisto pancreático incidental (ACR/consensos)</h1>
-        <p className="text-sm text-suave">Simplificado para cistos assintomáticos em exame não dedicado.</p>
+        <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">Cisto pancreático incidental (ACR)</h1>
+        <p className="text-sm text-suave">ACR 2017, para cisto incidental em paciente assintomático.</p>
       </div>
 
       <section className="grid gap-3 md:grid-cols-2">
         <div className="rounded-lg border border-linha bg-painel p-4 space-y-3 text-sm">
-          <div className="space-y-1">
-            <p className="font-semibold text-texto">Tamanho e número</p>
-            <input
-              placeholder="Maior diâmetro (cm)"
-              value={diametro}
-              onChange={(e) => setDiametro(e.target.value)}
-              className="w-full rounded-md border border-linha bg-fundo text-texto px-3 py-2"
-            />
-            <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={multiplas} onChange={(e) => setMultiplas(e.target.checked)} />
-              Múltiplos cistos
-            </label>
-          </div>
-
-          <div className="space-y-1">
-            <p className="font-semibold text-texto">Sinais de alarme</p>
-            {[
-              { key: "mainDuct", label: "Dilatação do ducto principal" },
-              { key: "muralNodule", label: "Nódulo mural" },
-              { key: "solid", label: "Componente sólido" },
-              { key: "jaundice", label: "Icterícia relacionada" }
-            ].map((item) => (
-              <label key={item.key} className="inline-flex items-center gap-2 text-texto">
-                <input
-                  type="checkbox"
-                  checked={w[item.key as keyof Worrisome]}
-                  onChange={(e) => setW((prev) => ({ ...prev, [item.key]: e.target.checked }))}
-                />
-                {item.label}
-              </label>
-            ))}
-          </div>
+          <Medida rotulo="Idade (anos)" valor={e.idade} onMudar={(idade) => mudar({ idade })} />
+          <Medida rotulo="Maior diâmetro (cm)" valor={e.diametro} onMudar={(diametro) => mudar({ diametro })} />
+          <Selecao rotulo="Comunica com o ducto principal?" valor={e.ducto} onMudar={(ducto) => mudar({ ducto })} opcoes={[["", "Escolha…"], ["sim", "Sim"], ["nao", "Não ou indefinido"]]} />
+          <Caixa rotulo="Múltiplos cistos" marcado={e.multiplas} onMudar={(multiplas) => mudar({ multiplas })} />
+          <p className="font-semibold text-texto">Sinais de alarme</p>
+          <Caixa rotulo="Ducto principal ≥7 mm" marcado={e.ductoDilatado} onMudar={(ductoDilatado) => mudar({ ductoDilatado })} />
+          <Caixa rotulo="Parede espessa ou com realce" marcado={e.parede} onMudar={(parede) => mudar({ parede })} />
+          <Caixa rotulo="Nódulo mural" marcado={e.noduloMural} onMudar={(noduloMural) => mudar({ noduloMural })} />
+          <Caixa rotulo="Componente sólido com realce" marcado={e.solido} onMudar={(solido) => mudar({ solido })} />
+          <Caixa rotulo="Icterícia obstrutiva" marcado={e.ictericia} onMudar={(ictericia) => mudar({ ictericia })} />
         </div>
 
-        <div className="rounded-lg border border-linha bg-painel p-4 space-y-2 text-sm">
-          <p className="font-semibold text-texto">Regras resumidas</p>
-          <ul className="list-disc pl-5 text-suave text-sm space-y-1.5">
-            <li>&lt;1,5 cm sem sinais → imagem em 2 anos; se estável, alta.</li>
-            <li>1,5–2,4 cm → RM/MRCP em 1 ano; depois cada 2 anos até 5 anos.</li>
-            <li>≥2,5 cm → RM/TC em 6–12m; considerar EUS e avaliação especializada.</li>
-            <li>Qualquer sinal de alarme → RM/TC + EUS, discussão multidisciplinar.</li>
-          </ul>
-          <p className="text-xs text-suave">Simplificado; confirmar diretrizes completas e contexto clínico.</p>
-        </div>
+        <Regras
+          itens={[
+            "<1,5 cm: antes dos 65 anos, anual por 5 anos e depois a cada 2 anos por 4 anos; de 65 a 79, a cada 2 anos.",
+            "1,5 a 2,5 cm com comunicação: até 1,9 cm, anual por 5 anos e depois a cada 2 anos por 4; de 2,0 a 2,5 cm, a cada 6 meses por 2 anos, anual por 2 e a cada 2 anos por mais 6.",
+            "1,5 a 2,5 cm sem comunicação definida: imagem a intervalos curtos ou ecoendoscopia com punção.",
+            ">2,5 cm: com sinal de alarme, ecoendoscopia com punção e avaliação cirúrgica; sem sinal, seguimento cuidadoso.",
+            "80 anos ou mais: decisão individual. Não seguir quem não seria tratado.",
+            "Crescimento: 100% se <0,5 cm; 50% se 0,5 a <1,5 cm; 20% se ≥1,5 cm.",
+          ]}
+          nota="O seguimento termina por volta dos 80 anos ou com 9 a 10 anos de estabilidade. Cisto ≥3 cm também é achado preocupante. Para os intervalos que não aparecem aqui, ver os fluxogramas do ACR."
+        />
       </section>
 
-      <ResultadoCalculo resultado={resultado} onLimpar={limpar} referencia="pancreas" />
+      <ResultadoCalculo resultado={pancreas(e)} onLimpar={() => setE(VAZIO)} referencia="pancreas" />
     </div>
   )
 }

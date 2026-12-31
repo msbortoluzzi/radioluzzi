@@ -83,7 +83,7 @@ export default function PiradsPage() {
                 <option value="5">5</option>
               </select>
             </label>
-            <label className="inline-flex items-center gap-2 text-texto">
+            <label className="flex items-center gap-2 text-texto">
               <input type="checkbox" checked={e.dce} onChange={(ev) => mudar({ dce: ev.target.checked })} />
               DCE focal positivo
             </label>
@@ -93,9 +93,9 @@ export default function PiradsPage() {
         <div className="rounded-lg border border-linha bg-painel p-4 space-y-2 text-sm">
           <p className="font-semibold text-texto">Regras (resumo)</p>
           <ul className="list-disc pl-5 text-suave text-sm space-y-1.5">
-            <li>PZ: DWI domina. DWI 3 + DCE+ → PI-RADS 4. DWI 4/5 → PI-RADS 4/5.</li>
-            <li>TZ: T2 domina. DWI 5 sobe para PI-RADS 5; DWI 4 pode subir para 4.</li>
-            <li>Lesão &ge;15 mm e categoria 4 → tratar como 5.</li>
+            <li>Zona periférica: vale o DWI. DWI 3 com DCE positivo = PI-RADS 4.</li>
+            <li>Zona transicional: vale o T2. T2 2 com DWI 4 ou 5 = 3. T2 3 com DWI 5 = 4.</li>
+            <li>Escore 4 na sequência dominante com lesão ≥15 mm = 5. Quem chegou a 4 pelo DCE ou pelo DWI continua 4.</li>
           </ul>
           <p className="text-xs text-suave">
             Para uso assistivo. Confirmar achados (ADC, b alto, morfologia) antes de fechar a categoria.

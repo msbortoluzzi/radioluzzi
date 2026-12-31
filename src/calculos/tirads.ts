@@ -27,6 +27,8 @@ export const OPCOES = {
   ],
 }
 
+const ESPONGIFORME = OPCOES.composicao[1]
+
 export const FOCOS = [
   { key: "comet", label: "Cauda de cometa (0)", valor: 0, texto: "cauda de cometa" },
   { key: "macro", label: "Macrocalc. (1)", valor: 1, texto: "macrocalcificações" },
@@ -49,7 +51,7 @@ export type EntradaTirads = {
 const LIMIARES: Record<string, { paaf: number; seg: number; plano: string }> = {
   TR3: { paaf: 2.5, seg: 1.5, plano: "US em 1, 3 e 5 anos" },
   TR4: { paaf: 1.5, seg: 1.0, plano: "US em 1, 2, 3 e 5 anos" },
-  TR5: { paaf: 1.0, seg: 0.5, plano: "US em 1, 2, 3 e 5 anos" },
+  TR5: { paaf: 1.0, seg: 0.5, plano: "US todo ano por até 5 anos" },
 }
 
 function categoriaPorPontos(pontos: number) {
@@ -69,12 +71,13 @@ function conduta(tr: string, s: number): [string, string] {
 
 export function tirads(e: EntradaTirads): Resultado {
   const { composicao, ecogenicidade, margens, forma } = e
-  if (!composicao || !ecogenicidade || !margens || !forma) {
+  const espongiforme = composicao === ESPONGIFORME
+  if (!composicao || (!espongiforme && (!ecogenicidade || !margens || !forma))) {
     return incompleto(listar([[!composicao, "composição"], [!ecogenicidade, "ecogenicidade"], [!margens, "margens"], [!forma, "forma"]]))
   }
-  const focos = FOCOS.filter((f) => e.focos[f.key])
-  const itens = [composicao, ecogenicidade, margens, forma, ...focos]
-  const pontos = itens.reduce((soma, i) => soma + i.valor, 0)
+  // Espongiforme fecha em 0 ponto: as outras categorias não somam nem são exigidas.
+  const itens = [composicao, ecogenicidade, margens, forma, ...FOCOS.filter((f) => e.focos[f.key])].filter((i) => i !== null)
+  const pontos = espongiforme ? 0 : itens.reduce((soma, i) => soma + i.valor, 0)
   const tr = categoriaPorPontos(pontos)
 
   const s = positivo(e.tamanho)
