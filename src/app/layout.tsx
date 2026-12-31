@@ -1,63 +1,21 @@
 import "./globals.css";
-import type { Metadata } from "next";
-import { Inter } from "next/font/google";
-import Navbar from "./navbar";
+import type { Metadata, Viewport } from "next";
+import { Inter, Newsreader } from "next/font/google";
 
 export const metadata: Metadata = {
-  title: "Radioluzzi",
-  description: "Ferramentas Inteligentes para Radiologistas",
+  title: { default: "Radioluzzi", template: "%s | Radioluzzi" },
+  description: "Artigos novos de radiologia, calculadoras, fórmulas e protocolos para radiologistas.",
 };
 
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  display: "swap",
-});
+export const viewport: Viewport = { themeColor: "#090b0d" };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+const interfaceFont = Inter({ subsets: ["latin"], display: "swap", variable: "--fonte-interface" });
+const tituloFont = Newsreader({ subsets: ["latin"], display: "swap", variable: "--fonte-titulo" });
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-br" className={`dark ${inter.className}`}>
-      <body
-        style={{
-          margin: 0,
-          padding: 0,
-          backgroundColor: "#0a0a0a",
-          color: "#e5e5e5",
-          minHeight: "100vh",
-          lineHeight: "1.6",
-        }}
-      >
-        <Navbar />
-
-        <main
-          style={{
-            maxWidth: "1400px",
-            margin: "0 auto",
-            padding: "24px 16px",
-          }}
-        >
-          {children}
-        </main>
-
-        <footer
-          style={{
-            backgroundColor: "#111111",
-            color: "#888888",
-            textAlign: "center",
-            padding: "32px 16px",
-            marginTop: "48px",
-            borderTop: "1px solid #222222",
-          }}
-        >
-          <p style={{ margin: 0, fontSize: "14px" }}>
-            (c) {new Date().getFullYear()} Radioluzzi - Ferramentas Inteligentes para Radiologistas
-          </p>
-        </footer>
-      </body>
+    <html lang="pt-BR" className={`${interfaceFont.variable} ${tituloFont.variable}`}>
+      <body className="min-h-screen">{children}</body>
     </html>
   );
 }
