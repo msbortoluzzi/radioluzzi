@@ -293,6 +293,8 @@ test("adrenal em TC", () => {
   assert.match(tc({ semContraste: "20", pico: "100", tardio: "80" }).laudo, /indeterminada/)
   assert.equal(tc({ diametro: "5", semContraste: "5", homogeneo: "sim" }).avisoTamanho, "")
   assert.match(tc({ diametro: "5", semContraste: "30" }).avisoTamanho, /risco relevante/)
+  assert.match(tc({ diametro: "5", semContraste: "15", homogeneo: "sim" }).avisoTamanho, /individualizada/)
+  assert.match(tc({ diametro: "5", semContraste: "15", homogeneo: "nao" }).avisoTamanho, /risco relevante/)
   assert.equal(tc({ pico: "100" }).rpw, null)
   // Pico menor que o pré dava "100% de washout".
   assert.equal(tc({ semContraste: "30", pico: "20", tardio: "30" }).laudo, "")

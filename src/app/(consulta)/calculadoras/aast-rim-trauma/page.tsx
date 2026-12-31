@@ -37,7 +37,7 @@ export default function AastRimTraumaPage() {
             "IV: lesão do sistema coletor, lesão ou infarto segmentar, ou sangramento além da Gerota.",
             "V: rim destroçado ou lesão hilar com desvascularização.",
           ]}
-          nota="Com lesões múltiplas, subir um grau até o III. Correlacionar com a hemodinâmica."
+          nota="Vale o maior grau presente em cada rim. As fontes divergem sobre subir um grau com lesões múltiplas. Correlacionar com a hemodinâmica."
         />
       </section>
 

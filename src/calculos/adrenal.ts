@@ -26,9 +26,13 @@ export function adrenalTc(e: EntradaAdrenalTc) {
     else inicial = "Informe se a lesão é homogênea."
   }
   // ESE/ENSAT 2023: homogênea e ≤10 UH dispensa novos exames em qualquer tamanho.
-  const avisoTamanho = cm !== null && cm >= 4 && !adenomaLipidico
-    ? "Lesão ≥4 cm, se heterogênea ou >20 UH, tem risco relevante de malignidade → discutir em equipe multidisciplinar."
-    : ""
+  // Homogênea com 11–20 UH e ≥4 cm fica entre os grupos: a diretriz pede conduta individualizada (R.2.6).
+  const intermediaria = e.homogeneo === "sim" && hu0 !== null && hu0 > 10 && hu0 <= 20
+  const avisoTamanho = cm === null || cm < 4 || adenomaLipidico
+    ? ""
+    : intermediaria
+      ? "Homogênea com 11–20 UH e ≥4 cm: conduta individualizada em equipe multidisciplinar; em geral, complementar a imagem já."
+      : "Lesão ≥4 cm, se heterogênea ou >20 UH, tem risco relevante de malignidade → discutir em equipe multidisciplinar."
 
   let apw: number | null = null
   let rpw: number | null = null
