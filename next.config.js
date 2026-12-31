@@ -3,9 +3,6 @@ const nextConfig = {
   experimental: {
     optimizePackageImports: ['lucide-react']
   },
-  images: {
-    domains: ['supabase.co'],
-  },
   // PWA Configuration
   async headers() {
     return [
