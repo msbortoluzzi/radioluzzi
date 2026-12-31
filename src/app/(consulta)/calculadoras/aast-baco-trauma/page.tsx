@@ -1,75 +1,22 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useState } from "react"
+import { aastBaco, type EntradaBaco } from "@/calculos/aast"
+import ResultadoCalculo from "@/components/resultado-calculo"
 
-type Hematoma = "nenhum" | "subcapsular<10" | "subcapsular10-50" | "subcapsular>50/rupto" | "intraparenquimatoso<5" | "intraparenquimatoso>5"
-type Laceracao = "nenhuma" | "<1" | "1-3" | ">3"
+const VAZIO: EntradaBaco = {
+  hematoma: "nenhum",
+  hematomaExpansivo: false,
+  laceracao: "nenhuma",
+  extravasamento: false,
+  segmentar: false,
+  hilar: false,
+  destroco: false,
+}
 
 export default function AastBacoTraumaPage() {
-  const [hematoma, setHematoma] = useState<Hematoma>("nenhum")
-  const [hematomaExpansivo, setHematomaExpansivo] = useState(false)
-  const [laceracao, setLaceracao] = useState<Laceracao>("nenhuma")
-  const [extravasamento, setExtravasamento] = useState(false)
-  const [segmentar, setSegmentar] = useState(false)
-  const [hilar, setHilar] = useState(false)
-  const [destroco, setDestroco] = useState(false)
-
-  const resultado = useMemo(() => {
-    // AAST baço (simplificado)
-    if (hilar || destroco) {
-      return {
-        grau: "AAST V",
-        detalhe: destroco ? "Baço destroçado / fragmentado." : "Lesão hilar com devascularização.",
-        conduta: "Trauma grave: considerar esplenectomia ou manejo intervencionista urgente."
-      }
-    }
-
-    if (segmentar) {
-      return {
-        grau: "AAST IV",
-        detalhe: "Lesão vascular segmentar com infarto devascularizado.",
-        conduta: "Avaliação com IR/cirurgia; manejo conforme hemodinâmica."
-      }
-    }
-
-    if (extravasamento || hematoma === "subcapsular>50/rupto" || hematomaExpansivo || hematoma === "intraparenquimatoso>5" || laceracao === ">3") {
-      return {
-        grau: "AAST III",
-        detalhe: "Hematoma subcapsular >50%/rupto ou intraparenquimatoso >5 cm ou expansivo; laceração >3 cm.",
-        conduta: "Manejo não operatório se estável; considerar embolização/TC de controle."
-      }
-    }
-
-    if (laceracao === "1-3" || hematoma === "subcapsular10-50" || hematoma === "intraparenquimatoso<5") {
-      return {
-        grau: "AAST II",
-        detalhe: "Laceração 1–3 cm de profundidade; hematoma subcapsular 10–50% ou intraparenquimatoso <5 cm.",
-        conduta: "Manejo conservador com observação."
-      }
-    }
-
-    if (laceracao === "<1" || hematoma === "subcapsular<10") {
-      return {
-        grau: "AAST I",
-        detalhe: "Laceração capsular <1 cm ou hematoma subcapsular <10% sem expansão.",
-        conduta: "Observação; sem intervenção."
-      }
-    }
-
-    return { grau: "Indeterminado", detalhe: "Preencha os achados para classificar.", conduta: "Adicionar achados." }
-  }, [hilar, destroco, segmentar, extravasamento, hematoma, hematomaExpansivo, laceracao])
-
-  const resumo = useMemo(() => {
-    const partes: string[] = []
-    if (hematoma !== "nenhum") partes.push(`hematoma ${hematoma}${hematomaExpansivo ? " expansivo" : ""}`)
-    if (laceracao !== "nenhuma") partes.push(`laceração ${laceracao} cm`)
-    if (extravasamento) partes.push("extravasamento ativo")
-    if (segmentar) partes.push("lesão vascular segmentar / infarto")
-    if (hilar) partes.push("lesão hilar")
-    if (destroco) partes.push("baço destroçado")
-    const achados = partes.length ? partes.join("; ") : "achados não informados"
-    return `${achados}. ${resultado.grau}. ${resultado.detalhe} Conduta: ${resultado.conduta}`
-  }, [hematoma, hematomaExpansivo, laceracao, extravasamento, segmentar, hilar, destroco, resultado])
+  const [e, setE] = useState(VAZIO)
+  const mudar = (parte: Partial<EntradaBaco>) => setE((atual) => ({ ...atual, ...parte }))
 
   return (
     <div className="space-y-6 max-w-4xl text-texto">
@@ -83,8 +30,8 @@ export default function AastBacoTraumaPage() {
           <div className="space-y-2">
             <p className="font-semibold text-texto">Hematoma</p>
             <select
-              value={hematoma}
-              onChange={(e) => setHematoma(e.target.value as Hematoma)}
+              value={e.hematoma}
+              onChange={(ev) => mudar({ hematoma: ev.target.value as EntradaBaco["hematoma"] })}
               className="w-full rounded-md border border-linha bg-fundo text-texto px-3 py-2"
             >
               <option value="nenhum">Nenhum</option>
@@ -94,9 +41,9 @@ export default function AastBacoTraumaPage() {
               <option value="intraparenquimatoso<5">Intraparenquimatoso &lt;5 cm</option>
               <option value="intraparenquimatoso>5">Intraparenquimatoso &gt;5 cm/expansivo</option>
             </select>
-            {hematoma !== "nenhum" && (
+            {e.hematoma !== "nenhum" && (
               <label className="inline-flex items-center gap-2 text-texto">
-                <input type="checkbox" checked={hematomaExpansivo} onChange={(e) => setHematomaExpansivo(e.target.checked)} />
+                <input type="checkbox" checked={e.hematomaExpansivo} onChange={(ev) => mudar({ hematomaExpansivo: ev.target.checked })} />
                 Expansivo?
               </label>
             )}
@@ -105,8 +52,8 @@ export default function AastBacoTraumaPage() {
           <div className="space-y-2">
             <p className="font-semibold text-texto">Laceração</p>
             <select
-              value={laceracao}
-              onChange={(e) => setLaceracao(e.target.value as Laceracao)}
+              value={e.laceracao}
+              onChange={(ev) => mudar({ laceracao: ev.target.value as EntradaBaco["laceracao"] })}
               className="w-full rounded-md border border-linha bg-fundo text-texto px-3 py-2"
             >
               <option value="nenhuma">Nenhuma</option>
@@ -115,7 +62,7 @@ export default function AastBacoTraumaPage() {
               <option value=">3">&gt;3 cm</option>
             </select>
             <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={extravasamento} onChange={(e) => setExtravasamento(e.target.checked)} />
+              <input type="checkbox" checked={e.extravasamento} onChange={(ev) => mudar({ extravasamento: ev.target.checked })} />
               Extravasamento ativo
             </label>
           </div>
@@ -123,15 +70,15 @@ export default function AastBacoTraumaPage() {
           <div className="space-y-2">
             <p className="font-semibold text-texto">Vascular / hilar</p>
             <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={segmentar} onChange={(e) => setSegmentar(e.target.checked)} />
+              <input type="checkbox" checked={e.segmentar} onChange={(ev) => mudar({ segmentar: ev.target.checked })} />
               Lesão vascular segmentar / infarto
             </label>
             <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={hilar} onChange={(e) => setHilar(e.target.checked)} />
+              <input type="checkbox" checked={e.hilar} onChange={(ev) => mudar({ hilar: ev.target.checked })} />
               Lesão hilar com devascularização
             </label>
             <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={destroco} onChange={(e) => setDestroco(e.target.checked)} />
+              <input type="checkbox" checked={e.destroco} onChange={(ev) => mudar({ destroco: ev.target.checked })} />
               Baço destroçado
             </label>
           </div>
@@ -150,43 +97,7 @@ export default function AastBacoTraumaPage() {
         </div>
       </section>
 
-      <section className="rounded-lg border border-linha bg-painel p-4 space-y-3">
-        <div className="flex flex-wrap items-center gap-3 text-sm text-texto">
-          <span className="px-3 py-1 rounded-md border border-linha">{resultado.grau}</span>
-          <span className="px-3 py-1 rounded-md border border-linha">{resultado.detalhe}</span>
-          <span className="px-3 py-1 rounded-md border border-linha">Conduta: {resultado.conduta}</span>
-        </div>
-        <div className="space-y-1">
-          <p className="text-xs text-suave">Pré-laudo</p>
-          <textarea
-            value={resumo}
-            readOnly
-            className="w-full min-h-[120px] rounded-md border border-linha bg-fundo text-texto px-3 py-2 text-sm"
-          />
-        </div>
-        <div className="flex gap-2">
-          <button
-            onClick={() => void navigator.clipboard.writeText(resumo)}
-            className="px-4 py-2 rounded-md bg-marca text-fundo text-sm hover:bg-marca/85"
-          >
-            Copiar
-          </button>
-          <button
-            onClick={() => {
-              setHematoma("nenhum")
-              setHematomaExpansivo(false)
-              setLaceracao("nenhuma")
-              setExtravasamento(false)
-              setSegmentar(false)
-              setHilar(false)
-              setDestroco(false)
-            }}
-            className="px-4 py-2 rounded-md border border-linha text-texto text-sm"
-          >
-            Limpar
-          </button>
-        </div>
-      </section>
+      <ResultadoCalculo resultado={aastBaco(e)} onLimpar={() => setE(VAZIO)} referencia="aastBaco" />
     </div>
   )
 }

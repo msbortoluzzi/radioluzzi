@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { volumeElipsoide } from '@/calculos/medidas'
 
 type Org = 'testiculo' | 'ovario'
 
@@ -10,13 +11,7 @@ export default function VolumeTesticuloOvarioPage() {
   const [b, setB] = useState('')
   const [c, setC] = useState('')
 
-  const volume = useMemo(() => {
-    const A = Number(a.replace(',', '.'))
-    const B = Number(b.replace(',', '.'))
-    const C = Number(c.replace(',', '.'))
-    if (Number.isNaN(A) || Number.isNaN(B) || Number.isNaN(C)) return null
-    return 0.523 * A * B * C
-  }, [a, b, c])
+  const volume = volumeElipsoide([a, b, c], 0.523)
 
   const range = useMemo(() => {
     if (orgao === 'testiculo') return 'Normal ~12–30 mL (adulto).'

@@ -1,73 +1,20 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useState } from "react"
+import { aastFigado, type EntradaFigado } from "@/calculos/aast"
+import ResultadoCalculo from "@/components/resultado-calculo"
 
-type Hematoma = "nenhum" | "subcapsular<10" | "subcapsular10-50" | "subcapsular>50/expansivo" | "intraparenquimatoso"
-type Laceracao = "nenhuma" | "<1" | "1-3" | ">3"
-type Disrupcao = "nenhuma" | "25-75" | ">75" | "avulsao"
+const VAZIO: EntradaFigado = {
+  hematoma: "nenhum",
+  laceracao: "nenhuma",
+  extravasamento: false,
+  disrupcao: "nenhuma",
+  lesaoVascular: false,
+}
 
 export default function AastFigadoTraumaPage() {
-  const [hematoma, setHematoma] = useState<Hematoma>("nenhum")
-  const [laceracao, setLaceracao] = useState<Laceracao>("nenhuma")
-  const [extravasamento, setExtravasamento] = useState(false)
-  const [disrupcao, setDisrupcao] = useState<Disrupcao>("nenhuma")
-  const [lesaoVascular, setLesaoVascular] = useState(false)
-
-  const resultado = useMemo(() => {
-    // AAST fígado (simplificado)
-    if (disrupcao === "avulsao" || disrupcao === ">75" || lesaoVascular) {
-      return {
-        grau: "AAST V/VI",
-        detalhe: disrupcao === "avulsao" ? "Avulsão hepática / desvascularização maciça." : "Disrupção >75% ou lesão vascular/hilar.",
-        conduta: "Trauma grave: equipe multidisciplinar, possível cirurgia/IR emergente."
-      }
-    }
-
-    if (disrupcao === "25-75") {
-      return {
-        grau: "AAST IV",
-        detalhe: "Disrupção parenquimatosa envolvendo 25–75% de um lobo ou >1 segmento dentro de um lobo.",
-        conduta: "Avaliação especializada; manejo não operatório com vigilância, considerar IR."
-      }
-    }
-
-    if (laceracao === ">3" || extravasamento || hematoma === "subcapsular>50/expansivo") {
-      return {
-        grau: "AAST III",
-        detalhe: "Laceração >3 cm de profundidade ou hematoma subcapsular >50%/expansivo.",
-        conduta: "Manejo conservador se estável; TC/IR se sangramento."
-      }
-    }
-
-    if (laceracao === "1-3" || hematoma === "subcapsular10-50" || hematoma === "intraparenquimatoso") {
-      return {
-        grau: "AAST II",
-        detalhe: "Laceração 1–3 cm ou hematoma subcapsular 10–50% ou intraparenquimatoso 1–10 cm.",
-        conduta: "Conservador; observação/TC conforme protocolo."
-      }
-    }
-
-    if (laceracao === "<1" || hematoma === "subcapsular<10") {
-      return {
-        grau: "AAST I",
-        detalhe: "Laceração superficial <1 cm ou hematoma subcapsular <10% sem expansão.",
-        conduta: "Observação; sem intervenção."
-      }
-    }
-
-    return { grau: "Indeterminado", detalhe: "Preencha os achados para classificar.", conduta: "Adicionar achados." }
-  }, [disrupcao, lesaoVascular, laceracao, extravasamento, hematoma])
-
-  const resumo = useMemo(() => {
-    const partes: string[] = []
-    if (hematoma !== "nenhum") partes.push(`hematoma ${hematoma}`)
-    if (laceracao !== "nenhuma") partes.push(`laceração ${laceracao} cm`)
-    if (extravasamento) partes.push("extravasamento ativo")
-    if (disrupcao !== "nenhuma") partes.push(`disrupção ${disrupcao}`)
-    if (lesaoVascular) partes.push("lesão vascular/hilar")
-    const achados = partes.length ? partes.join("; ") : "achados não informados"
-    return `${achados}. ${resultado.grau}. ${resultado.detalhe} Conduta: ${resultado.conduta}`
-  }, [hematoma, laceracao, extravasamento, disrupcao, lesaoVascular, resultado])
+  const [e, setE] = useState(VAZIO)
+  const mudar = (parte: Partial<EntradaFigado>) => setE((atual) => ({ ...atual, ...parte }))
 
   return (
     <div className="space-y-6 max-w-4xl text-texto">
@@ -81,8 +28,8 @@ export default function AastFigadoTraumaPage() {
           <div className="space-y-2">
             <p className="font-semibold text-texto">Hematoma</p>
             <select
-              value={hematoma}
-              onChange={(e) => setHematoma(e.target.value as Hematoma)}
+              value={e.hematoma}
+              onChange={(ev) => mudar({ hematoma: ev.target.value as EntradaFigado["hematoma"] })}
               className="w-full rounded-md border border-linha bg-fundo text-texto px-3 py-2"
             >
               <option value="nenhum">Nenhum</option>
@@ -96,8 +43,8 @@ export default function AastFigadoTraumaPage() {
           <div className="space-y-2">
             <p className="font-semibold text-texto">Laceração</p>
             <select
-              value={laceracao}
-              onChange={(e) => setLaceracao(e.target.value as Laceracao)}
+              value={e.laceracao}
+              onChange={(ev) => mudar({ laceracao: ev.target.value as EntradaFigado["laceracao"] })}
               className="w-full rounded-md border border-linha bg-fundo text-texto px-3 py-2"
             >
               <option value="nenhuma">Nenhuma</option>
@@ -106,7 +53,7 @@ export default function AastFigadoTraumaPage() {
               <option value=">3">&gt;3 cm</option>
             </select>
             <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={extravasamento} onChange={(e) => setExtravasamento(e.target.checked)} />
+              <input type="checkbox" checked={e.extravasamento} onChange={(ev) => mudar({ extravasamento: ev.target.checked })} />
               Extravasamento ativo
             </label>
           </div>
@@ -114,8 +61,8 @@ export default function AastFigadoTraumaPage() {
           <div className="space-y-2">
             <p className="font-semibold text-texto">Disrupção / vascular</p>
             <select
-              value={disrupcao}
-              onChange={(e) => setDisrupcao(e.target.value as Disrupcao)}
+              value={e.disrupcao}
+              onChange={(ev) => mudar({ disrupcao: ev.target.value as EntradaFigado["disrupcao"] })}
               className="w-full rounded-md border border-linha bg-fundo text-texto px-3 py-2"
             >
               <option value="nenhuma">Nenhuma</option>
@@ -124,7 +71,7 @@ export default function AastFigadoTraumaPage() {
               <option value="avulsao">Avulsão / desvascularização</option>
             </select>
             <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={lesaoVascular} onChange={(e) => setLesaoVascular(e.target.checked)} />
+              <input type="checkbox" checked={e.lesaoVascular} onChange={(ev) => mudar({ lesaoVascular: ev.target.checked })} />
               Lesão vascular/hilar
             </label>
           </div>
@@ -143,41 +90,7 @@ export default function AastFigadoTraumaPage() {
         </div>
       </section>
 
-      <section className="rounded-lg border border-linha bg-painel p-4 space-y-3">
-        <div className="flex flex-wrap items-center gap-3 text-sm text-texto">
-          <span className="px-3 py-1 rounded-md border border-linha">{resultado.grau}</span>
-          <span className="px-3 py-1 rounded-md border border-linha">{resultado.detalhe}</span>
-          <span className="px-3 py-1 rounded-md border border-linha">Conduta: {resultado.conduta}</span>
-        </div>
-        <div className="space-y-1">
-          <p className="text-xs text-suave">Pré-laudo</p>
-          <textarea
-            value={resumo}
-            readOnly
-            className="w-full min-h-[120px] rounded-md border border-linha bg-fundo text-texto px-3 py-2 text-sm"
-          />
-        </div>
-        <div className="flex gap-2">
-          <button
-            onClick={() => void navigator.clipboard.writeText(resumo)}
-            className="px-4 py-2 rounded-md bg-marca text-fundo text-sm hover:bg-marca/85"
-          >
-            Copiar
-          </button>
-          <button
-            onClick={() => {
-              setHematoma("nenhum")
-              setLaceracao("nenhuma")
-              setExtravasamento(false)
-              setDisrupcao("nenhuma")
-              setLesaoVascular(false)
-            }}
-            className="px-4 py-2 rounded-md border border-linha text-texto text-sm"
-          >
-            Limpar
-          </button>
-        </div>
-      </section>
+      <ResultadoCalculo resultado={aastFigado(e)} onLimpar={() => setE(VAZIO)} referencia="aastFigado" />
     </div>
   )
 }

@@ -1,17 +1,13 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
+import { doseContraste } from '@/calculos/medidas'
 
 export default function DoseContrastePage() {
   const [peso, setPeso] = useState('')
   const [fator, setFator] = useState('1.5')
 
-  const dose = useMemo(() => {
-    const p = Number(peso.replace(',', '.'))
-    const f = Number(fator.replace(',', '.'))
-    if (Number.isNaN(p) || Number.isNaN(f)) return null
-    return p * f
-  }, [peso, fator])
+  const dose = doseContraste(peso, fator)
 
   return (
     <div className="space-y-6 max-w-4xl text-texto">

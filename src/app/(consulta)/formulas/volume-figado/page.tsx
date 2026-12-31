@@ -1,20 +1,14 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
+import { volumeElipsoide } from '@/calculos/medidas'
 
 export default function VolumeFigadoPage() {
   const [ml, setMl] = useState('')
   const [cc, setCc] = useState('')
   const [ap, setAp] = useState('')
 
-  const volume = useMemo(() => {
-    const ML = Number(ml.replace(',', '.'))
-    const CC = Number(cc.replace(',', '.'))
-    const AP = Number(ap.replace(',', '.'))
-    if (Number.isNaN(ML) || Number.isNaN(CC) || Number.isNaN(AP)) return null
-    // elipsoide aproximado para fígado
-    return 0.52 * ML * CC * AP
-  }, [ml, cc, ap])
+  const volume = volumeElipsoide([ml, cc, ap], 0.52)
 
   return (
     <div className="space-y-4 max-w-4xl text-texto">

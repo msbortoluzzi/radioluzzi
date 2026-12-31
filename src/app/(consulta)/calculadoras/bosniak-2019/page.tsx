@@ -1,63 +1,22 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useState } from "react"
+import { bosniak, type EntradaBosniak } from "@/calculos/bosniak"
+import ResultadoCalculo from "@/components/resultado-calculo"
 
-type Classe = "I" | "II" | "IIF" | "III" | "IV" | "Indeterminado"
+const VAZIO: EntradaBosniak = {
+  realce: "",
+  septo: false,
+  numeroSeptos: "",
+  espesso: false,
+  nodulo: false,
+  calcGrossa: false,
+  tamanho: "",
+}
 
 export default function BosniakPage() {
-  const [septo, setSepto] = useState(false)
-  const [numeroSeptos, setNumeroSeptos] = useState<number>(0)
-  const [espesso, setEspesso] = useState(false)
-  const [nodulo, setNodulo] = useState(false)
-  const [calcGruesa, setCalcGruesa] = useState(false)
-  const [realce, setRealce] = useState<boolean>(true)
-  const [homogeneo, setHomogeneo] = useState<boolean>(false)
-  const [tamanho, setTamanho] = useState<string>("")
-
-  const sizeCm = useMemo(() => Number(tamanho.replace(",", ".")), [tamanho])
-
-  const classe = useMemo((): { cat: Classe; detalhe: string; conduta: string } => {
-    const s = Number.isFinite(sizeCm) ? sizeCm : NaN
-
-    // Lesões claramente simples
-    if (!realce && !septo && !nodulo && !calcGruesa) {
-      if (!Number.isNaN(s) && s > 0 && s <= 3) {
-        return { cat: "I", detalhe: "Cisto simples fino, sem realce.", conduta: "Sem seguimento." }
-      }
-      return { cat: "II", detalhe: "Cisto minimamente complexo sem realce.", conduta: "Sem seguimento." }
-    }
-
-    if (!nodulo && !espesso && septo && numeroSeptos <= 3 && !calcGruesa) {
-      return { cat: "II", detalhe: "Poucos septos finos com realce discreto.", conduta: "Sem seguimento." }
-    }
-
-    if (calcGruesa && !nodulo && !espesso && !septo) {
-      return { cat: "II", detalhe: "Calcificação grosseira sem partes moles realçadas.", conduta: "Sem seguimento." }
-    }
-
-    if (septo && numeroSeptos > 3 && !nodulo && !espesso && !calcGruesa) {
-      return { cat: "IIF", detalhe: "Vários septos finos com realce discreto, sem nódulo/espessamento.", conduta: "TC/RM em 6–12m, depois anual até 5 anos." }
-    }
-
-    if (espesso && !nodulo) {
-      return { cat: "III", detalhe: "Parede/septo espessos com realce.", conduta: "Avaliação cirúrgica ou vigilância especializada." }
-    }
-
-    if (nodulo) {
-      return { cat: "IV", detalhe: "Nódulo/parênquima realçado na parede ou septo.", conduta: "Alta suspeição → considerar ressecção/avaliação urológica." }
-    }
-
-    return { cat: "Indeterminado", detalhe: "Combinação não clássica.", conduta: "Revisar imagens e critérios completos Bosniak v2019." }
-  }, [calcGruesa, espesso, nodulo, septo, numeroSeptos, sizeCm, realce])
-
-  const resumo = useMemo(() => {
-    const tamTxt = Number.isFinite(sizeCm) ? `${sizeCm.toFixed(1)} cm` : "tamanho não informado"
-    const septoTxt = septo ? `${numeroSeptos} septo(s)` : "sem septos"
-    const espTxt = espesso ? "espessados" : "finos"
-    const nodTxt = nodulo ? "nódulo presente" : "sem nódulo"
-    const calcTxt = calcGruesa ? "calcificação grosseira" : "sem calcificação grosseira"
-    return `Cisto renal ${tamTxt}, ${septoTxt} (${espTxt}), ${nodTxt}, ${calcTxt}. Bosniak ${classe.cat}. ${classe.detalhe} Conduta: ${classe.conduta}`
-  }, [sizeCm, septo, numeroSeptos, espesso, nodulo, calcGruesa, classe])
+  const [e, setE] = useState(VAZIO)
+  const mudar = (parte: Partial<EntradaBosniak>) => setE((atual) => ({ ...atual, ...parte }))
 
   return (
     <div className="space-y-6 max-w-4xl text-texto">
@@ -70,39 +29,45 @@ export default function BosniakPage() {
         <div className="rounded-lg border border-linha bg-painel p-4 space-y-3 text-sm">
           <div className="space-y-2">
             <p className="font-semibold text-texto">Caracterização</p>
+            <select
+              aria-label="Realce"
+              value={e.realce}
+              onChange={(ev) => mudar({ realce: ev.target.value as EntradaBosniak["realce"] })}
+              className="w-full rounded-md border border-linha bg-fundo text-texto px-3 py-2"
+            >
+              <option value="">Realce…</option>
+              <option value="sim">Com realce perceptível</option>
+              <option value="nao">Sem realce</option>
+            </select>
             <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={realce} onChange={(e) => setRealce(e.target.checked)} />
-              Realce perceptível
-            </label>
-            <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={septo} onChange={(e) => setSepto(e.target.checked)} />
+              <input type="checkbox" checked={e.septo} onChange={(ev) => mudar({ septo: ev.target.checked })} />
               Septos
             </label>
-            {septo && (
+            {e.septo && (
               <div className="grid grid-cols-2 gap-2">
                 <label className="flex items-center justify-between">
                   <span className="text-texto">Nº de septos</span>
                   <input
                     type="number"
-                    min={0}
+                    min={1}
                     max={12}
-                    value={numeroSeptos}
-                    onChange={(e) => setNumeroSeptos(Math.max(0, Number(e.target.value) || 0))}
+                    value={e.numeroSeptos}
+                    onChange={(ev) => mudar({ numeroSeptos: ev.target.value })}
                     className="w-20 rounded-md border border-linha bg-fundo text-texto px-2 py-1 text-right"
                   />
                 </label>
                 <label className="inline-flex items-center gap-2 text-texto">
-                  <input type="checkbox" checked={espesso} onChange={(e) => setEspesso(e.target.checked)} />
+                  <input type="checkbox" checked={e.espesso} onChange={(ev) => mudar({ espesso: ev.target.checked })} />
                   Espessos
                 </label>
               </div>
             )}
             <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={calcGruesa} onChange={(e) => setCalcGruesa(e.target.checked)} />
+              <input type="checkbox" checked={e.calcGrossa} onChange={(ev) => mudar({ calcGrossa: ev.target.checked })} />
               Calcificação grosseira
             </label>
             <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={nodulo} onChange={(e) => setNodulo(e.target.checked)} />
+              <input type="checkbox" checked={e.nodulo} onChange={(ev) => mudar({ nodulo: ev.target.checked })} />
               Nódulo/parênquima realçando
             </label>
           </div>
@@ -111,8 +76,8 @@ export default function BosniakPage() {
             <p className="font-semibold text-texto">Tamanho</p>
             <input
               placeholder="Maior diâmetro (cm)"
-              value={tamanho}
-              onChange={(e) => setTamanho(e.target.value)}
+              value={e.tamanho}
+              onChange={(ev) => mudar({ tamanho: ev.target.value })}
               className="w-full rounded-md border border-linha bg-fundo text-texto px-3 py-2"
             />
           </div>
@@ -129,44 +94,7 @@ export default function BosniakPage() {
         </div>
       </section>
 
-      <section className="rounded-lg border border-linha bg-painel p-4 space-y-3">
-        <div className="flex flex-wrap items-center gap-3 text-sm text-texto">
-          <span className="px-3 py-1 rounded-md border border-linha">Bosniak {classe.cat}</span>
-          <span className="px-3 py-1 rounded-md border border-linha">{classe.detalhe}</span>
-          <span className="px-3 py-1 rounded-md border border-linha">Conduta: {classe.conduta}</span>
-        </div>
-        <div className="space-y-1">
-          <p className="text-xs text-suave">Pré-laudo</p>
-          <textarea
-            value={resumo}
-            readOnly
-            className="w-full min-h-[120px] rounded-md border border-linha bg-fundo text-texto px-3 py-2 text-sm"
-          />
-        </div>
-        <div className="flex gap-2">
-          <button
-            onClick={() => void navigator.clipboard.writeText(resumo)}
-            className="px-4 py-2 rounded-md bg-marca text-fundo text-sm hover:bg-marca/85"
-          >
-            Copiar
-          </button>
-          <button
-            onClick={() => {
-              setSepto(false)
-              setNumeroSeptos(0)
-              setEspesso(false)
-              setNodulo(false)
-              setCalcGruesa(false)
-              setRealce(true)
-              setHomogeneo(false)
-              setTamanho("")
-            }}
-            className="px-4 py-2 rounded-md border border-linha text-texto text-sm"
-          >
-            Limpar
-          </button>
-        </div>
-      </section>
+      <ResultadoCalculo resultado={bosniak(e)} onLimpar={() => setE(VAZIO)} referencia="bosniak" />
     </div>
   )
 }

@@ -1,64 +1,21 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useState } from "react"
+import { oradsMri, type EntradaOradsMri } from "@/calculos/orads-mri"
+import ResultadoCalculo from "@/components/resultado-calculo"
 
-type Tic = "1" | "2" | "3"
-type Morfologia = "cisto_simples" | "hemorragico" | "endometrioma" | "solido_enh" | "mural"
+const VAZIO: EntradaOradsMri = {
+  morf: "",
+  restricao: false,
+  tic: "",
+  tamanho: "",
+  papilas: "",
+  muralEnh: false,
+}
 
 export default function OradsMriPage() {
-  const [morf, setMorf] = useState<Morfologia>("cisto_simples")
-  const [restricao, setRestricao] = useState<boolean>(false)
-  const [tic, setTic] = useState<Tic>("2")
-  const [tamanho, setTamanho] = useState<string>("")
-  const [papilas, setPapilas] = useState<number>(0)
-  const [muralEnh, setMuralEnh] = useState<boolean>(false)
-
-  const sizeCm = useMemo(() => Number(tamanho.replace(",", ".")), [tamanho])
-
-  const categoria = useMemo(() => {
-    const s = Number.isFinite(sizeCm) ? sizeCm : NaN
-
-    // Benignos clássicos
-    if (morf === "cisto_simples") return { cat: "O-RADS MRI 2", detalhe: "Cisto simples sem realce.", conduta: "Seguimento de rotina." }
-    if (morf === "hemorragico") return { cat: "O-RADS MRI 2", detalhe: "Cisto hemorrágico típico (T1 alto, sem realce sólido).", conduta: "Seguimento de rotina." }
-    if (morf === "endometrioma") return { cat: "O-RADS MRI 3", detalhe: "Endometrioma típico (T1 alto, T2 shading).", conduta: "Seguimento ou avaliação ginecológica." }
-
-    // Lesão sólida ou com realce mural
-    const altoRisco =
-      (restricao && (tic === "3" || papilas >= 3 || muralEnh)) ||
-      (morf === "solido_enh" && (tic === "3" || restricao))
-
-    if (altoRisco) {
-      return { cat: "O-RADS MRI 5", detalhe: "Sólido realçando + restrição/TIC3/papilas numerosas.", conduta: "Encaminhar gineco oncológica / cirurgia." }
-    }
-
-    const riscoIntermediario =
-      morf === "solido_enh" ||
-      morf === "mural" ||
-      restricao ||
-      tic === "3" ||
-      papilas > 0 ||
-      (!Number.isNaN(s) && s >= 10)
-
-    if (riscoIntermediario) {
-      return {
-        cat: "O-RADS MRI 4",
-        detalhe: "Realce sólido/mural ou restrição/TIC3 sem critérios francos de alto risco.",
-        conduta: "Avaliação especializada; considerar cirurgia."
-      }
-    }
-
-    return { cat: "O-RADS MRI 3", detalhe: "Achado provavelmente benigno, mas com realce leve/mural discreto.", conduta: "Seguimento ou referência." }
-  }, [morf, restricao, tic, papilas, muralEnh, sizeCm])
-
-  const resumo = useMemo(() => {
-    const tamTxt = Number.isFinite(sizeCm) ? `${sizeCm.toFixed(1)} cm` : "tamanho não informado"
-    const papTxt = papilas > 0 ? `${papilas} papila(s)` : "sem papilas"
-    const resTxt = restricao ? "restrição difusão" : "sem restrição marcada"
-    const ticTxt = `TIC tipo ${tic}`
-    const muralTxt = muralEnh ? "realce mural focal" : "sem realce mural"
-    return `Massa ${morf.replace("_", " ")}, ${tamTxt}, ${papTxt}, ${resTxt}, ${muralTxt}, ${ticTxt}. ${categoria.cat}. ${categoria.detalhe} Conduta: ${categoria.conduta}`
-  }, [morf, sizeCm, papilas, restricao, muralEnh, tic, categoria])
+  const [e, setE] = useState(VAZIO)
+  const mudar = (parte: Partial<EntradaOradsMri>) => setE((atual) => ({ ...atual, ...parte }))
 
   return (
     <div className="space-y-6 max-w-4xl text-texto">
@@ -72,10 +29,11 @@ export default function OradsMriPage() {
           <div className="space-y-2">
             <p className="font-semibold text-texto">Morfologia / realce</p>
             <select
-              value={morf}
-              onChange={(e) => setMorf(e.target.value as Morfologia)}
+              value={e.morf}
+              onChange={(ev) => mudar({ morf: ev.target.value as EntradaOradsMri["morf"] })}
               className="w-full rounded-md border border-linha bg-fundo text-texto px-3 py-2"
             >
+              <option value="">Morfologia…</option>
               <option value="cisto_simples">Cisto simples (sem realce)</option>
               <option value="hemorragico">Cisto hemorrágico típico</option>
               <option value="endometrioma">Endometrioma típico</option>
@@ -83,7 +41,7 @@ export default function OradsMriPage() {
               <option value="solido_enh">Lesão sólida realçando</option>
             </select>
             <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={muralEnh} onChange={(e) => setMuralEnh(e.target.checked)} />
+              <input type="checkbox" checked={e.muralEnh} onChange={(ev) => mudar({ muralEnh: ev.target.checked })} />
               Realce mural/papilar focal
             </label>
           </div>
@@ -91,16 +49,17 @@ export default function OradsMriPage() {
           <div className="space-y-2">
             <p className="font-semibold text-texto">Difusão / TIC</p>
             <label className="inline-flex items-center gap-2 text-texto">
-              <input type="checkbox" checked={restricao} onChange={(e) => setRestricao(e.target.checked)} />
+              <input type="checkbox" checked={e.restricao} onChange={(ev) => mudar({ restricao: ev.target.checked })} />
               Restrição de difusão (alto b / ADC baixo)
             </label>
             <label className="flex items-center justify-between">
               <span className="text-texto">TIC (1–3)</span>
               <select
-                value={tic}
-                onChange={(e) => setTic(e.target.value as Tic)}
+                value={e.tic}
+                onChange={(ev) => mudar({ tic: ev.target.value as EntradaOradsMri["tic"] })}
                 className="rounded-md border border-linha bg-fundo text-texto px-2 py-1"
               >
+                <option value="">Escolha…</option>
                 <option value="1">Tipo 1 (ascendente lenta)</option>
                 <option value="2">Tipo 2 (platô)</option>
                 <option value="3">Tipo 3 (washout rápido)</option>
@@ -116,15 +75,15 @@ export default function OradsMriPage() {
                 type="number"
                 min={0}
                 max={5}
-                value={papilas}
-                onChange={(e) => setPapilas(Math.max(0, Number(e.target.value) || 0))}
+                value={e.papilas}
+                onChange={(ev) => mudar({ papilas: ev.target.value })}
                 className="w-20 rounded-md border border-linha bg-fundo text-texto px-2 py-1 text-right"
               />
             </label>
             <input
               placeholder="Maior diâmetro (cm)"
-              value={tamanho}
-              onChange={(e) => setTamanho(e.target.value)}
+              value={e.tamanho}
+              onChange={(ev) => mudar({ tamanho: ev.target.value })}
               className="w-full rounded-md border border-linha bg-fundo text-texto px-3 py-2"
             />
           </div>
@@ -144,42 +103,7 @@ export default function OradsMriPage() {
         </div>
       </section>
 
-      <section className="rounded-lg border border-linha bg-painel p-4 space-y-3">
-        <div className="flex flex-wrap items-center gap-3 text-sm text-texto">
-          <span className="px-3 py-1 rounded-md border border-linha">{categoria.cat}</span>
-          <span className="px-3 py-1 rounded-md border border-linha">{categoria.detalhe}</span>
-          <span className="px-3 py-1 rounded-md border border-linha">Conduta: {categoria.conduta}</span>
-        </div>
-        <div className="space-y-1">
-          <p className="text-xs text-suave">Pré-laudo</p>
-          <textarea
-            value={resumo}
-            readOnly
-            className="w-full min-h-[120px] rounded-md border border-linha bg-fundo text-texto px-3 py-2 text-sm"
-          />
-        </div>
-        <div className="flex gap-2">
-          <button
-            onClick={() => void navigator.clipboard.writeText(resumo)}
-            className="px-4 py-2 rounded-md bg-marca text-fundo text-sm hover:bg-marca/85"
-          >
-            Copiar
-          </button>
-          <button
-            onClick={() => {
-              setMorf("cisto_simples")
-              setRestricao(false)
-              setTic("2")
-              setTamanho("")
-              setPapilas(0)
-              setMuralEnh(false)
-            }}
-            className="px-4 py-2 rounded-md border border-linha text-texto text-sm"
-          >
-            Limpar
-          </button>
-        </div>
-      </section>
+      <ResultadoCalculo resultado={oradsMri(e)} onLimpar={() => setE(VAZIO)} referencia="oradsMri" />
     </div>
   )
 }

@@ -1,20 +1,12 @@
 "use client"
 
 import { useState } from "react"
-
-type TipoAchado = "linfonodo" | "glandula" | "massa"
-
-type Achado = {
-  tipo: TipoAchado
-  criterios: Record<string, string>
-  medidas: string[]
-  texto?: string
-}
+import { fraseCervical, razaoCL, type AchadoCervical } from "@/calculos/linfonodos"
 
 export default function Page() {
-  const [achados, setAchados] = useState<Achado[]>([])
+  const [achados, setAchados] = useState<AchadoCervical[]>([])
 
-  const adicionar = (tipo: TipoAchado) => {
+  const adicionar = (tipo: AchadoCervical["tipo"]) => {
     setAchados((prev) => [...prev, { tipo, criterios: {}, medidas: ["", "", ""], texto: "" }])
   }
 
@@ -34,50 +26,6 @@ export default function Page() {
     })
   }
 
-  const gerarTextoPadrao = (a: Achado) => {
-    if (a.tipo === "linfonodo") {
-      const [longo, curto] = a.medidas.map(parseFloat)
-      const clRatio = !isNaN(longo) && !isNaN(curto) && curto !== 0 ? longo / curto : 0
-
-      const forma = clRatio >= 2 ? "alongado" : "oval"
-      const hilo = a.criterios.hilo_estado === "preservado" ? "preservado" : "ausente"
-      const microcalc = a.criterios.microcalc === "sim" ? "com microcalcificações" : "sem microcalcificações"
-      const necrose = a.criterios.necrose === "sim" ? "com necrose ou área cística" : ""
-      const margens = a.criterios.margens === "irregulares" ? "irregulares" : "regulares"
-      const vasc = a.criterios.vasc_tipo || "hilar"
-
-      const local = (() => {
-        const nivel = a.criterios.nivel ? `nível cervical ${a.criterios.nivel}` : ""
-        const lado = a.criterios.lado ? ` ${a.criterios.lado}` : ""
-        if (nivel) return `${nivel}${lado}`
-        if (a.criterios.local === "intraparotideo") return "intraparotídeo"
-        return ""
-      })()
-
-      const medidas = a.medidas.filter((x) => x)
-      const medidasTxt = medidas.length ? `${medidas.join(" x ")} cm` : "medidas não informadas"
-
-      return `Linfonodo ${forma} com hilo ecogênico ${hilo}, hipoecogênico, ${microcalc}${
-        necrose ? ", " + necrose : ""
-      }, margens ${margens} e vascularização ${vasc} ao Doppler${local ? ` no ${local}` : ""}, medindo ${medidasTxt}.`
-    }
-
-    if (a.tipo === "glandula") {
-      const gland = a.criterios.glandula || "parótida"
-      const lado = a.criterios.lado || ""
-      const tipo = a.criterios.tipo || "sólida"
-      const eco = a.criterios.eco || "hipoecoica"
-      const margens = a.criterios.margens || "regulares"
-      const medidas = a.medidas.filter((x) => x)
-      const medidasTxt = medidas.length ? `, medindo ${medidas.join(" x ")} cm` : ""
-      return `Lesão ${tipo} ${eco} na glândula ${gland} ${lado}, margens ${margens}${medidasTxt}.`
-    }
-
-    const medidas = a.medidas.filter((x) => x)
-    const medidasTxt = medidas.length ? ` Medidas: ${medidas.join(" x ")} cm.` : ""
-    return `Massa/lesão inespecífica.${medidasTxt}`
-  }
-
   const atualizarTexto = (index: number, texto: string) => {
     setAchados((prev) => {
       const next = [...prev]
@@ -90,7 +38,7 @@ export default function Page() {
     const texto = achados
       .map((a) => {
         if (a.texto && a.texto.trim() !== "") return a.texto
-        return gerarTextoPadrao(a)
+        return fraseCervical(a)
       })
       .join("\n")
     void navigator.clipboard.writeText(texto)
@@ -116,7 +64,7 @@ export default function Page() {
       </div>
 
       {achados.map((a, idx) => {
-        const textoGerado = gerarTextoPadrao(a)
+        const textoGerado = fraseCervical(a)
         const textoMostrado = a.texto !== undefined && a.texto !== "" ? a.texto : textoGerado
 
         return (
@@ -261,14 +209,7 @@ export default function Page() {
                       />
                     ))}
                   </div>
-                  {(() => {
-                    const [longo, curto] = a.medidas.map(parseFloat)
-                    if (!isNaN(longo) && !isNaN(curto) && curto !== 0) {
-                      const ratio = (longo / curto).toFixed(2)
-                      return <p className="text-xs text-suave mt-1">Razão C/L: {ratio}</p>
-                    }
-                    return null
-                  })()}
+                  {razaoCL(a.medidas) !== null && <p className="text-xs text-suave mt-1">Razão C/L: {razaoCL(a.medidas)!.toFixed(2)}</p>}
                 </div>
               </>
             )}
